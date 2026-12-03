@@ -1,0 +1,12 @@
+{
+  "name": "deploy-lab-course",
+  "version": "1.0.0",
+  "private": true,
+  "description": "部署練習教材網站",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

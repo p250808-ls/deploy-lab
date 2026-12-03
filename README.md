@@ -56,3 +56,17 @@ npm run dev
 ## 費用提醒
 
 練完每一課請照教材的「本課清理」刪除資源。`api-firebase` 已設定 `maxInstances: 1`，避免意外大量計費。
+
+## 教材網站（`course/`）
+
+教材網站本身放在 `course/`，部署在 Railway（`npm start`，Railway 會自動設定 `PORT`）。
+修改 `course/` 不會觸發任何練習用的 workflow。
+
+本機預覽：
+
+```bash
+cd course && npm start
+```
+
+打開 http://localhost:8080 。單元清單在 `course/public/units.js`，單元內容在 `course/public/lessons/<單元代號>.html`，
+內容裡的 `{{githubUser}}`、`{{repoName}}` 會換成學習者在「我的參數」填的值。

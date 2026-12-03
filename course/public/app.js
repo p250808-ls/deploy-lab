@@ -1,0 +1,272 @@
+// 教材網站主程式：目錄、參數面板、讀取單元內容、勾選紀錄（全部存在 localStorage）
+(function () {
+  "use strict";
+
+  var COURSE = window.COURSE;
+  var KEYS = { params: "dl.params", checks: "dl.checks", resources: "dl.resources", done: "dl.done" };
+  var lessonCache = {};
+
+  // ---------- 儲存 ----------
+  function load(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; }
+  }
+  function save(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function getParams() {
+    var stored = load(KEYS.params);
+    var result = {};
+    COURSE.params.forEach(function (p) {
+      var v = p.readonly ? p.default : (stored[p.key] || "").trim();
+      result[p.key] = v || p.default || "";
+    });
+    return result;
+  }
+
+  function paramLabel(key) {
+    var p = COURSE.params.find(function (x) { return x.key === key; });
+    return p ? p.label : key;
+  }
+
+  function allUnits() {
+    return COURSE.units.reduce(function (list, g) { return list.concat(g.items); }, []);
+  }
+
+  // ---------- 參數帶入 ----------
+  // 內文的 {{key}} → 已填就顯示值，沒填就顯示「‹GitHub 帳號›」提示
+  // 連結 href 裡的 {{key}} → 參數不齊就停用連結
+  function fillParams(html) {
+    var params = getParams();
+    var tpl = document.createElement("template");
+    tpl.innerHTML = html;
+
+    tpl.content.querySelectorAll("a[href*='{{']").forEach(function (a) {
+      var missing = [];
+      var href = a.getAttribute("href").replace(/\{\{(\w+)\}\}/g, function (m, key) {
+        if (!params[key]) missing.push(paramLabel(key));
+        return encodeURIComponent(params[key] || "");
+      });
+      if (missing.length) {
+        a.removeAttribute("href");
+        a.classList.add("link-disabled");
+        a.title = "請先在「我的參數」填寫：" + missing.join("、");
+      } else {
+        a.setAttribute("href", href);
+        a.target = "_blank";
+        a.rel = "noopener";
+      }
+    });
+
+    return tpl.innerHTML.replace(/\{\{(\w+)\}\}/g, function (m, key) {
+      return params[key]
+        ? '<span class="param">' + escapeHtml(params[key]) + "</span>"
+        : '<span class="param missing">‹' + escapeHtml(paramLabel(key)) + "›</span>";
+    });
+  }
+
+  // ---------- 目錄 ----------
+  function renderSidebar(currentId) {
+    var done = load(KEYS.done);
+    var html = '<a href="#/" class="nav-home' + (currentId ? "" : " active") + '">課程首頁</a>';
+    COURSE.units.forEach(function (g) {
+      html += '<div class="nav-group">' + escapeHtml(g.group) + "</div><ul>";
+      g.items.forEach(function (u) {
+        var cls = [u.ready ? "" : "not-ready", u.id === currentId ? "active" : ""].join(" ");
+        var mark = done[u.id] ? '<span class="done-mark" title="已完成">✓</span>' : "";
+        html += '<li><a href="#/' + u.id + '" class="' + cls + '">' +
+          '<span class="unit-id">' + u.id.toUpperCase() + "</span> " + escapeHtml(u.title) +
+          (u.ready ? "" : ' <span class="soon">撰寫中</span>') + mark + "</a></li>";
+      });
+      html += "</ul>";
+    });
+    document.getElementById("sidebar").innerHTML = html;
+  }
+
+  // ---------- 首頁 ----------
+  function renderHome() {
+    var done = load(KEYS.done);
+    var created = load(KEYS.resources);
+    var units = allUnits();
+    var doneCount = units.filter(function (u) { return done[u.id]; }).length;
+    var params = getParams();
+    var missingParams = COURSE.params.filter(function (p) { return !params[p.key]; });
+
+    var resRows = COURSE.resources.map(function (r) {
+      return "<tr><td>" + (created[r.id] ? "🟠 已建立" : "—") + "</td><td>" + escapeHtml(r.name) +
+        "</td><td>" + r.unit.toUpperCase() + "</td><td>" + riskBadge(r.risk) + "</td><td>" + escapeHtml(r.cleanup) + "</td></tr>";
+    }).join("");
+
+    document.getElementById("content").innerHTML =
+      "<h1>部署練習教材</h1>" +
+      "<p>用同一個小專案「部署看板」，依序部署到 GitHub Pages、Firebase、AWS。每一課都會改一行程式碼、重新部署，再看畫面有沒有跟著變。</p>" +
+      '<div class="card"><h2>開始之前</h2><ol>' +
+      "<li>按右上角 <strong>⚙ 我的參數</strong> 填入你的資料，教材裡的指令和連結會自動帶入。" +
+      (missingParams.length ? ' <span class="tag warn">尚未填寫：' + missingParams.map(function (p) { return escapeHtml(p.label); }).join("、") + "</span>" : ' <span class="tag ok">已填好</span>') +
+      "</li>" +
+      "<li>AWS 全課程統一使用 Region <code>ap-northeast-1</code>（東京）。</li>" +
+      "<li>每課最後都有「本課清理」，不用的資源要刪掉，才不會產生費用。</li>" +
+      "</ol></div>" +
+      '<div class="card"><h2>進度</h2><p>已完成 <strong>' + doneCount + "</strong> / " + units.length + " 課</p>" +
+      '<div class="progress"><div style="width:' + Math.round(doneCount / units.length * 100) + '%"></div></div></div>' +
+      '<div class="card"><h2>已建立資源清單</h2><p class="muted">在各課勾選「我已建立」的資源會出現在這裡，E1 會依這份清單逐項刪除。</p>' +
+      '<div class="table-wrap"><table><thead><tr><th>狀態</th><th>資源</th><th>單元</th><th>費用</th><th>清理方式</th></tr></thead><tbody>' +
+      resRows + "</tbody></table></div></div>" +
+      '<p class="legend">費用標示：' + riskBadge("free") + " " + riskBadge("maybe") + " " + riskBadge("paid") + "</p>";
+  }
+
+  function riskBadge(risk) {
+    var map = { free: ["free", "🟢 免費"], maybe: ["maybe", "🟡 可能計費"], paid: ["paid", "🔴 一定計費"] };
+    var r = map[risk] || map.maybe;
+    return '<span class="risk ' + r[0] + '">' + r[1] + "</span>";
+  }
+
+  // ---------- 單元頁 ----------
+  function renderLesson(unit) {
+    var content = document.getElementById("content");
+    if (!unit.ready) {
+      content.innerHTML = "<h1>" + unit.id.toUpperCase() + " " + escapeHtml(unit.title) + "</h1>" +
+        '<div class="card"><p>這個單元還在撰寫中。</p><p><a href="#/">回課程首頁</a></p></div>';
+      return;
+    }
+
+    var raw = lessonCache[unit.id];
+    var ready = raw ? Promise.resolve(raw) : fetch("lessons/" + unit.id + ".html").then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.text();
+    });
+
+    content.innerHTML = '<p class="muted">載入中…</p>';
+    ready.then(function (html) {
+      lessonCache[unit.id] = html;
+      if (location.hash !== "#/" + unit.id) return; // 已切到別頁
+      content.innerHTML = fillParams(html) + completeBlock(unit);
+      enhanceLesson(unit);
+    }).catch(function (err) {
+      content.innerHTML = '<div class="card"><p>單元內容載入失敗（' + escapeHtml(err.message) + "），請重新整理。</p></div>";
+    });
+  }
+
+  function completeBlock(unit) {
+    var done = load(KEYS.done)[unit.id];
+    return '<div class="complete-block"><button id="complete-btn" class="btn ' + (done ? "btn-done" : "") + '">' +
+      (done ? "✓ 已完成本課（再按一次取消）" : "標記本課完成") + "</button></div>";
+  }
+
+  function enhanceLesson(unit) {
+    var content = document.getElementById("content");
+
+    // 程式碼區塊加上「複製」按鈕
+    content.querySelectorAll("pre").forEach(function (pre) {
+      var btn = document.createElement("button");
+      btn.className = "copy-btn";
+      btn.type = "button";
+      btn.textContent = "複製";
+      btn.addEventListener("click", function () {
+        var text = pre.querySelector("code") ? pre.querySelector("code").innerText : pre.innerText;
+        if (pre.querySelector(".param.missing")) {
+          btn.textContent = "請先填參數";
+          setTimeout(function () { btn.textContent = "複製"; }, 1500);
+          return;
+        }
+        navigator.clipboard.writeText(text.replace(/\n$/, "")).then(function () {
+          btn.textContent = "已複製 ✓";
+          setTimeout(function () { btn.textContent = "複製"; }, 1500);
+        });
+      });
+      pre.appendChild(btn);
+    });
+
+    // 檢查點勾選
+    var checks = load(KEYS.checks);
+    content.querySelectorAll("input[data-check]").forEach(function (box) {
+      box.checked = !!checks[box.dataset.check];
+      box.addEventListener("change", function () {
+        var c = load(KEYS.checks);
+        c[box.dataset.check] = box.checked;
+        save(KEYS.checks, c);
+      });
+    });
+
+    // 已建立資源
+    var created = load(KEYS.resources);
+    content.querySelectorAll("input[data-resource]").forEach(function (box) {
+      box.checked = !!created[box.dataset.resource];
+      box.addEventListener("change", function () {
+        var r = load(KEYS.resources);
+        r[box.dataset.resource] = box.checked;
+        save(KEYS.resources, r);
+      });
+    });
+
+    document.getElementById("complete-btn").addEventListener("click", function () {
+      var d = load(KEYS.done);
+      d[unit.id] = !d[unit.id];
+      save(KEYS.done, d);
+      route();
+    });
+  }
+
+  // ---------- 參數面板 ----------
+  function renderParamsForm() {
+    var stored = load(KEYS.params);
+    var form = document.getElementById("params-form");
+    form.innerHTML = COURSE.params.map(function (p) {
+      var value = p.readonly ? p.default : (stored[p.key] || p.default || "");
+      return '<label class="field"><span>' + escapeHtml(p.label) + (p.readonly ? "（全課程固定）" : "") + "</span>" +
+        '<input name="' + p.key + '" value="' + escapeHtml(value) + '" placeholder="' + escapeHtml(p.placeholder || "") + '"' +
+        (p.readonly ? " readonly" : "") + ' autocomplete="off" spellcheck="false"></label>';
+    }).join("") + '<p class="muted saved-hint">輸入後自動儲存。</p>';
+
+    form.addEventListener("input", function (e) {
+      if (!e.target.name) return;
+      var s = load(KEYS.params);
+      s[e.target.name] = e.target.value.trim();
+      save(KEYS.params, s);
+      clearTimeout(form._timer);
+      form._timer = setTimeout(route, 300); // 重新帶入目前頁面的參數
+    });
+  }
+
+  function toggleParams(show) {
+    var panel = document.getElementById("params-panel");
+    panel.hidden = show === undefined ? !panel.hidden : !show;
+    if (!panel.hidden) panel.querySelector("input:not([readonly])").focus();
+  }
+
+  // ---------- 路由 ----------
+  function route() {
+    var id = (location.hash.match(/^#\/(\w+)/) || [])[1];
+    var unit = id && allUnits().find(function (u) { return u.id === id; });
+    renderSidebar(unit ? unit.id : null);
+    var scroll = window.scrollY;
+    if (unit) {
+      document.title = unit.id.toUpperCase() + " " + unit.title + "｜部署練習教材";
+      renderLesson(unit);
+    } else {
+      document.title = "部署練習教材";
+      renderHome();
+    }
+    document.body.classList.remove("menu-open");
+    return scroll;
+  }
+
+  window.addEventListener("hashchange", function () {
+    route();
+    window.scrollTo(0, 0);
+  });
+  document.getElementById("params-toggle").addEventListener("click", function () { toggleParams(); });
+  document.getElementById("params-close").addEventListener("click", function () { toggleParams(false); });
+  document.getElementById("menu-toggle").addEventListener("click", function () {
+    document.body.classList.toggle("menu-open");
+  });
+
+  renderParamsForm();
+  route();
+})();

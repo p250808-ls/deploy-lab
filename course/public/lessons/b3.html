@@ -1,0 +1,207 @@
+<h1>B3 用 Actions 部署到 GitHub Pages</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 30 分鐘</span>
+  <span class="risk free">🟢 免費（公開 repo）</span>
+  <span>前置：B1 已把 deploy-lab 推上 GitHub</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>開啟 GitHub Pages，用 GitHub Actions 把部署看板發布到網路上</li>
+  <li>看懂 workflow 檔案在做什麼：何時觸發、建置、上傳、部署</li>
+  <li>練習「改一行 → push → 自動部署 → 看到變化」的完整循環</li>
+  <li>學會用畫面上的 Commit 和建置時間，判斷看到的是不是最新版</li>
+</ul>
+
+<h2>本課參數</h2>
+<p>先按右上角 <strong>⚙ 我的參數</strong> 填好，下面的指令和連結會自動帶入。紅色的欄位代表還沒填。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub 帳號</td><td>{{githubUser}}</td><td>設定頁連結、網站網址</td></tr>
+    <tr><td>Repo 名稱</td><td>{{repoName}}</td><td>設定頁連結、網站網址</td></tr>
+    <tr><td>網站網址（自動算出）</td><td>https://{{githubUser}}.github.io/{{repoName}}/</td><td>部署完成後打開</td></tr>
+  </tbody>
+</table></div>
+
+<div class="callout warn">
+  <p><strong>repo 必須是公開的。</strong>免費方案的私人 repo 不能使用 GitHub Pages。</p>
+</div>
+
+<h2>先看懂 workflow</h2>
+<p>部署流程寫在 repo 的 <code>.github/workflows/pages.yml</code>，重點只有四段：</p>
+<pre><code>on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "scripts/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:</code></pre>
+<p><strong>何時執行</strong>：push 到 main 而且改到網頁相關的檔案時，自動執行；<code>workflow_dispatch</code> 讓你可以在網頁上手動按「Run workflow」。只改 README 這類檔案不會觸發部署。</p>
+
+<pre><code>jobs:
+  build:
+    if: vars.ENABLE_PAGES == 'true'</code></pre>
+<p><strong>開關</strong>：只有 repo 變數 <code>ENABLE_PAGES</code> 等於 <code>true</code> 才執行，否則顯示「skipped」（略過）。所有平台的 workflow 都有這種開關，還沒學到的平台就不會亂跑。</p>
+
+<pre><code>      - name: 建置
+        run: npm run build
+        env:
+          DEPLOY_PLATFORM: GitHub Pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist</code></pre>
+<p><strong>建置與上傳</strong>：執行建置腳本產生 <code>dist/</code>，平台名稱設成「GitHub Pages」，再把 <code>dist/</code> 打包上傳。</p>
+
+<pre><code>  deploy:
+    needs: build
+    ...
+      - id: deployment
+        uses: actions/deploy-pages@v4</code></pre>
+<p><strong>部署</strong>：等 build 成功後（<code>needs: build</code>），把剛才上傳的檔案發布成網站。</p>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>開啟 GitHub Pages <span class="risk free">🟢 免費</span></h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/pages">repo 的 Pages 設定頁</a>（Settings → Pages）。</p>
+    <p>在 <strong>Build and deployment → Source</strong> 選 <strong>GitHub Actions</strong>。選完會自動儲存，不用按其他按鈕。</p>
+    <div class="callout"><p>不要選「Deploy from a branch」。那個選項會直接發布 repo 裡的檔案，不會經過我們的建置步驟。</p></div>
+  </li>
+
+  <li>
+    <h3>打開部署開關</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">repo 的 Actions 變數設定頁</a>（Settings → Secrets and variables → Actions）。</p>
+    <p>確認在 <strong>Variables</strong> 分頁（不是 Secrets），按 <strong>New repository variable</strong>：</p>
+    <div class="table-wrap"><table>
+      <tr><th>Name</th><td><code>ENABLE_PAGES</code></td></tr>
+      <tr><th>Value</th><td><code>true</code>（全小寫）</td></tr>
+    </table></div>
+  </li>
+
+  <li>
+    <h3>手動執行第一次部署</h3>
+    <p>變數是剛加的，還沒有新的 push，所以要手動執行一次。</p>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/pages.yml">Deploy to GitHub Pages 的 workflow 頁面</a>，按右側 <strong>Run workflow</strong> → Branch 選 <code>main</code> → 綠色的 <strong>Run workflow</strong>。</p>
+    <p>幾秒後清單會出現一筆新的執行紀錄，點進去可以看到 <code>build</code> 和 <code>deploy</code> 兩個 job。</p>
+  </li>
+
+  <li>
+    <h3>等待部署完成</h3>
+    <p>兩個 job 都出現綠色勾勾就完成了，通常 1 分鐘內。<code>deploy</code> 方框下方會顯示網站網址。</p>
+    <p>點進 <code>build</code> 的「建置」步驟，可以看到建置腳本印出的平台、commit 和時間，跟等一下網頁上顯示的會一樣。</p>
+  </li>
+
+  <li>
+    <h3>打開網站</h3>
+    <p><a href="https://{{githubUser}}.github.io/{{repoName}}/">https://{{githubUser}}.github.io/{{repoName}}/</a></p>
+    <p>網址大小寫要跟 repo 名稱一致。剛部署完如果看到 404，等 1 分鐘再重新整理。</p>
+  </li>
+</ol>
+
+<h2>檢查點 1：第一次部署成功</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="b3-first-platform"> 部署平台顯示「GitHub Pages」（不是「本機」）</label></li>
+  <li><label><input type="checkbox" data-check="b3-first-commit"> Commit 和 GitHub 上最新一筆 commit 的前 7 碼相同</label></li>
+  <li><label><input type="checkbox" data-check="b3-first-time"> 建置時間是剛才，跟「頁面載入」時間只差幾分鐘</label></li>
+  <li><label><input type="checkbox" data-check="b3-first-api"> 後端 API 顯示「⚪ 未設定（本課不需要）」</label></li>
+</ul>
+<p>在本機查最新 commit：</p>
+<pre><code>git log -1 --format=%h</code></pre>
+
+<h2>練習：改一行 → push → 自動部署</h2>
+<p>這次不用手動按 Run workflow，push 改到 <code>frontend/</code> 就會自動部署。</p>
+
+<h3>1. 在本機更新並修改設定</h3>
+<pre><code>cd {{repoName}}
+git pull</code></pre>
+<p>用編輯器打開 <code>frontend/config.js</code>，改兩個地方：</p>
+<pre><code>  version: "v2",
+  themeColor: "#059669",</code></pre>
+
+<h3>2. 推上 GitHub</h3>
+<pre><code>git add frontend/config.js
+git commit -m "練習：版本改成 v2、換綠色"
+git push</code></pre>
+
+<h3>3. 看自動部署</h3>
+<p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面</a>，會看到剛才的 commit 訊息自動觸發了一筆新的執行。等它變綠色。</p>
+
+<h3>4. 重新整理網站</h3>
+<p>回到網站按重新整理。如果還是 v1、藍色，請<strong>強制重新整理</strong>：</p>
+<ul>
+  <li>Windows：<code>Ctrl</code> + <code>F5</code> 或 <code>Ctrl</code> + <code>Shift</code> + <code>R</code></li>
+  <li>Mac：<code>Cmd</code> + <code>Shift</code> + <code>R</code></li>
+</ul>
+<div class="callout">
+  <p><strong>為什麼要強制重新整理？</strong>GitHub Pages 會告訴瀏覽器「這些檔案可以暫存 10 分鐘」，所以瀏覽器可能直接拿舊的 <code>config.js</code>。</p>
+  <p>這時候畫面會很矛盾：建置時間和 Commit 已經是新的（看板程式會特別向伺服器拿最新的建置資訊），版本號和顏色卻還是舊的。看到這種情況，就知道問題出在快取，不是部署失敗。</p>
+</div>
+
+<h2>檢查點 2：自動部署成功</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="b3-auto-run"> 沒有手動按 Run workflow，push 後 Actions 自動執行了</label></li>
+  <li><label><input type="checkbox" data-check="b3-auto-version"> 右上角變成 v2，標題列變成綠色</label></li>
+  <li><label><input type="checkbox" data-check="b3-auto-commit"> Commit 變成剛才那筆 commit 的編號</label></li>
+</ul>
+
+<h3>加分練習：哪些修改會觸發部署？</h3>
+<p>改 <code>README.md</code> 加一行字並 push，到 Actions 頁面看：這次<strong>不會</strong>有新的部署，因為 README 不在 <code>paths</code> 清單裡。想想看為什麼要這樣設計。</p>
+<details>
+  <summary>參考答案</summary>
+  <p>只改文件時重新部署網站沒有意義，還會浪費 Actions 的執行時間。之後每個平台都有各自的 workflow，用 <code>paths</code> 讓「改到誰才部署誰」，例如只改 Lambda 程式碼時，不需要重新部署前端。</p>
+</details>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>Actions 執行紀錄顯示 build、deploy 都是「skipped」</summary>
+  <p><code>ENABLE_PAGES</code> 沒設定，或值不是 <code>true</code>。常見原因：放到了 Secrets 分頁、多打了空白、寫成 <code>True</code>。回到步驟 2 檢查後，再手動 Run workflow 一次。</p>
+</details>
+<details>
+  <summary>deploy 失敗：Get Pages site failed / Ensure GitHub Pages has been enabled</summary>
+  <p>步驟 1 沒有完成，Pages 的 Source 不是 GitHub Actions。設定好後，在失敗的那筆執行紀錄按右上角 <strong>Re-run jobs</strong>。</p>
+</details>
+<details>
+  <summary>deploy 失敗：Branch "xxx" is not allowed to deploy to github-pages due to environment protection rules</summary>
+  <p>GitHub 預設只允許「預設分支」部署到 Pages。請確認你是在 <code>main</code> 上執行。如果 repo 的預設分支叫 <code>master</code>，到 Settings → Environments → github-pages，在 Deployment branches 加入 <code>main</code>，或把分支改名成 <code>main</code>。</p>
+</details>
+<details>
+  <summary>push 了，但 Actions 沒有自動執行</summary>
+  <ul>
+    <li>這次修改的檔案不在 <code>paths</code> 清單裡（例如只改 README）：這是正常的</li>
+    <li>push 到的不是 <code>main</code>：用 <code>git branch</code> 確認目前在哪個分支</li>
+    <li>確認 push 真的成功：用 <code>git status</code> 看有沒有「Your branch is ahead」</li>
+  </ul>
+</details>
+<details>
+  <summary>網站顯示 404</summary>
+  <ul>
+    <li>剛部署完要等 1 分鐘左右</li>
+    <li>網址要包含 repo 名稱，結尾是 <code>/{{repoName}}/</code>，而且大小寫要一致</li>
+    <li>repo 是私人的：免費方案不支援，改成公開（Settings → General 最下方 Change visibility）</li>
+  </ul>
+</details>
+<details>
+  <summary>網站顯示 README 的內容，或看板顯示「找不到 build-info.json」</summary>
+  <p>Pages 的 Source 選成了「Deploy from a branch」，發布的是 repo 原始檔案，沒有經過建置。回到步驟 1 改成 GitHub Actions，再 Run workflow。</p>
+</details>
+<details>
+  <summary>Actions 成功了，畫面卻還是舊的</summary>
+  <p>先看「建置時間」和「Commit」：</p>
+  <ul>
+    <li>兩個都是新的，但版本號或顏色是舊的 → 瀏覽器快取，強制重新整理</li>
+    <li>兩個都是舊的 → 再等一下（部署完成到網站更新可能有幾十秒差距），或確認你打開的是正確的 repo 網址</li>
+  </ul>
+</details>
+
+<h2>本課清理</h2>
+<p>GitHub Pages 對公開 repo 完全免費，<strong>建議保留</strong>，後面的課程可以拿來比對不同平台的畫面。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="gh-pages"> 我已建立：GitHub Pages 網站 <span class="risk free">🟢 免費</span></label></li>
+</ul>
+<details>
+  <summary>想要下架時怎麼做</summary>
+  <ol>
+    <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>，刪除 <code>ENABLE_PAGES</code>，之後 push 就不會再部署</li>
+    <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/pages">Pages 設定頁</a>，在網址旁的選單選 <strong>Unpublish site</strong></li>
+    <li>確認：打開網站網址出現 404，代表已經下架</li>
+  </ol>
+</details>

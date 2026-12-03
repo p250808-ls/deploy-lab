@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>部署練習教材</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="menu-toggle" class="menu-toggle" aria-label="開關目錄">☰</button>
+    <a href="#/" class="brand">部署練習教材</a>
+    <button id="params-toggle" class="params-toggle">⚙ 我的參數</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="單元目錄"></nav>
+    <main id="content" class="content"></main>
+  </div>
+
+  <aside id="params-panel" class="params-panel" hidden>
+    <div class="params-head">
+      <h2>我的參數</h2>
+      <button id="params-close" class="icon-btn" aria-label="關閉">✕</button>
+    </div>
+    <p class="muted">填好後，教材裡的指令和連結會自動帶入。只存在這台電腦的瀏覽器，換電腦要重填。<strong>不要在這裡填密碼或金鑰。</strong></p>
+    <form id="params-form"></form>
+  </aside>
+
+  <script src="units.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
