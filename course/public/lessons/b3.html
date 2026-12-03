@@ -2,7 +2,7 @@
 <div class="lesson-meta">
   <span>⏱ 約 30 分鐘</span>
   <span class="risk free">🟢 免費（公開 repo）</span>
-  <span>前置：B1 已把 deploy-lab 推上 GitHub</span>
+  <span>前置：B1 已把 repo 推上 GitHub</span>
 </div>
 
 <h2>本課目標</h2>
@@ -104,16 +104,18 @@
   <li><label><input type="checkbox" data-check="b3-first-time"> 建置時間是剛才，跟「頁面載入」時間只差幾分鐘 <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a></label></li>
   <li><label><input type="checkbox" data-check="b3-first-api"> 後端 API 顯示「⚪ 未設定（本課不需要）」 <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a></label></li>
 </ul>
-<p>在本機查最新 commit：</p>
-<pre><code>git log -1 --format=%h</code></pre>
+<p>也可以在終端機查最新 commit（先 <code>git pull</code>，確保跟 GitHub 同步）：</p>
+<pre><code>git pull
+git log -1 --format=%h</code></pre>
 
 <h2>練習：改一行 → push → 自動部署</h2>
 <p>這次不用手動按 Run workflow，push 改到 <code>frontend/</code> 就會自動部署。</p>
 
 <h3>1. 取得最新版本並修改設定</h3>
 <div data-env="local">
-<pre><code>cd {{repoName}}
+<pre><code>cd ~/Documents/{{repoName}}
 git pull</code></pre>
+<p>專案放在別的地方的話，換成你的路徑；或在檔案總管的專案資料夾按右鍵 →「在終端機中開啟」。</p>
 </div>
 <div data-env="codespaces">
 <p>到 <a href="https://github.com/codespaces">github.com/codespaces</a> 打開你的 Codespace，在終端機執行：</p>
@@ -162,7 +164,7 @@ git push</code></pre>
   <p><code>ENABLE_PAGES</code> 沒設定，或值不是 <code>true</code>。常見原因：放到了 Secrets 分頁、多打了空白、寫成 <code>True</code>。回到步驟 2 檢查後，再手動 Run workflow 一次。</p>
 </details>
 <details>
-  <summary>deploy 失敗：Get Pages site failed / Ensure GitHub Pages has been enabled</summary>
+  <summary>deploy 失敗：Failed to create deployment (status: 404) / Ensure GitHub Pages has been enabled</summary>
   <p>步驟 1 沒有完成，Pages 的 Source 不是 GitHub Actions。設定好後，在失敗的那筆執行紀錄按右上角 <strong>Re-run jobs</strong>。</p>
 </details>
 <details>

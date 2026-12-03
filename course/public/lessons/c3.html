@@ -177,7 +177,7 @@ const API_MESSAGE = "Hello from Firebase（C3 練習）";</code></pre>
 git commit -m "練習：C3 加入 Firebase Functions API"
 git push</code></pre>
     <div class="callout warn">
-      <p>push 之後，C2 設定的自動部署會用新的 <code>firebase.json</code> 重新部署 Hosting（Functions 不會動，所以沒問題）。</p>
+      <p>push 之後，C2 設定的自動部署會用新的 <code>firebase.json</code> 重新部署 Hosting（Functions 不會動，所以沒問題）。Actions 建置時看板的部署平台會顯示回 <strong>Firebase Hosting</strong>，因為 Actions 不知道你手動部署了 Functions；做完下面的選做後才會顯示「+ Functions」。</p>
       <p>GitHub Pages 也會更新，但它的「後端 API」會變成 🔴：GitHub Pages 只能放靜態檔案，<code>/api/info</code> 在那裡不存在。這是預期的結果，正好說明靜態網站和有後端的網站的差別。「本課清理」會把它改回來。</p>
     </div>
   </li>
@@ -231,16 +231,12 @@ git push</code></pre>
   <p>還沒安裝 API 的套件。執行步驟 4 的 <code>npm ci --prefix api-firebase</code>。<span data-env="codespaces">（Codespaces：重新建立 Codespace 後也要重新安裝。）</span></p>
 </details>
 <details>
-  <summary>/api/info 顯示 404，或顯示部署看板的網頁內容</summary>
+  <summary>/api/info 顯示 404，看板顯示「🔴 連線失敗：伺服器回應 HTTP 404」</summary>
   <ul>
     <li><code>firebase.json</code> 沒有加 <code>rewrites</code>，或加錯位置（要在 <code>hosting</code> 裡面）</li>
     <li>改了 <code>firebase.json</code> 但只部署了 Functions：rewrites 屬於 Hosting 的設定，要再執行一次 <code>firebase deploy --only hosting --project {{firebaseProjectId}}</code></li>
     <li>rewrites 的 <code>region</code> 跟程式裡的 <code>region</code> 不一致</li>
   </ul>
-</details>
-<details>
-  <summary>看板顯示「🔴 連線失敗：回應不是 JSON」</summary>
-  <p>跟上一個錯誤一樣，<code>/api/info</code> 沒有轉到 Functions，拿到的是網頁。檢查 rewrites 並重新部署 Hosting。</p>
 </details>
 <details>
   <summary>部署成功，但顯示 Functions successfully deployed but could not set up cleanup policy</summary>
@@ -255,12 +251,17 @@ git push</code></pre>
 <p>練完之後把 Functions 收掉，避免帳單持續綁定、容器映像檔持續佔用空間。後面的 D 單元不需要 Firebase Functions。</p>
 <ol class="steps">
   <li>
+    <h3>先關掉 Functions 的自動部署（有做選做才需要）</h3>
+    <p>刪除 GitHub 變數 <code>FIREBASE_DEPLOY_FUNCTIONS</code>，並到 <a href="https://console.cloud.google.com/iam-admin/iam?project={{firebaseProjectId}}">IAM 頁面</a>把 <code>github-deploy</code> 選做時加的 4 個角色移除。<strong>一定要最先做</strong>：不然步驟 4 的 push 會讓 Actions 把剛刪掉的函式又部署回來。</p>
+  </li>
+  <li>
     <h3>刪除函式</h3>
 <pre><code>firebase functions:delete api --region asia-east1 --project {{firebaseProjectId}} --force</code></pre>
   </li>
   <li>
     <h3>刪除容器映像檔</h3>
     <p>打開 <a href="https://console.cloud.google.com/artifacts?project={{firebaseProjectId}}">Artifact Registry 頁面</a>，勾選 <code>asia-east1</code> 的 <code>gcf-artifacts</code>，按 <strong>刪除</strong>。</p>
+    <p>再打開 <a href="https://console.cloud.google.com/storage/browser?project={{firebaseProjectId}}">Cloud Storage 頁面</a>：部署 Functions 時會自動建立名稱是 <code>gcf-v2-sources-</code>、<code>gcf-v2-uploads-</code> 開頭的 bucket 來放原始碼，勾選後刪除。名稱是 <code>{{firebaseProjectId}}.appspot.com</code> 或 <code>.firebasestorage.app</code> 結尾的是 Firebase 預設的儲存空間，不要刪。</p>
   </li>
   <li>
     <h3>前端改回不呼叫 API</h3>
@@ -269,10 +270,6 @@ git push</code></pre>
 git commit -m "清理：C3 移除 Functions API"
 git push</code></pre>
     <p>自動部署會更新 Firebase 和 GitHub Pages，兩邊的後端 API 都回到「⚪ 未設定」。</p>
-  </li>
-  <li>
-    <h3>關掉 Functions 的自動部署（有做選做才需要）</h3>
-    <p>刪除 GitHub 變數 <code>FIREBASE_DEPLOY_FUNCTIONS</code>，並到 <a href="https://console.cloud.google.com/iam-admin/iam?project={{firebaseProjectId}}">IAM 頁面</a>把 <code>github-deploy</code> 選做時加的 4 個角色移除。</p>
   </li>
   <li>
     <h3>降回 Spark 方案</h3>

@@ -90,6 +90,7 @@ jobs:
 git commit -m "練習：第一個 workflow"
 git push</code></pre>
     <p>因為 <code>on.push.paths</code> 包含這個檔案本身，push 後會自動執行。</p>
+    <p data-env="codespaces">Codespaces 如果 push 時出現 <code>refusing to allow … workflow</code>，看下方「常見錯誤」的處理方式。</p>
   </li>
 
   <li>
@@ -192,8 +193,9 @@ git push</code></pre>
   <summary>Codespaces push 時被拒絕：refusing to allow … to create or update workflow … without `workflows` permission</summary>
   <p>GitHub 對修改 <code>.github/workflows</code> 裡的檔案有額外的權限要求，Codespace 預設的登入權限可能不包含這一項。最簡單的做法是改在 GitHub 網頁上建立這個檔案：</p>
   <ol>
-    <li>在 Codespace 裡取消剛才的 commit，但保留檔案內容：<code>git reset --soft HEAD~1</code>，再把 <code>hello.yml</code> 的內容全部複製起來</li>
-    <li>刪除 Codespace 裡的 <code>hello.yml</code>（之後會從 GitHub 拿回來）</li>
+    <li>先打開 <code>hello.yml</code>，把內容全部複製起來</li>
+    <li>取消剛才的 commit：<code>git reset HEAD~1</code>（只取消 commit，檔案還在）</li>
+    <li>刪除 Codespace 裡的 <code>hello.yml</code>：<code>rm .github/workflows/hello.yml</code>（之後會從 GitHub 拿回來）</li>
     <li>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/new/main?filename=.github/workflows/hello.yml">在 GitHub 網頁建立 hello.yml</a>，貼上內容，按 <strong>Commit changes</strong></li>
     <li>回到 Codespace 執行 <code>git pull</code>，檔案就回來了</li>
   </ol>
@@ -209,6 +211,7 @@ git push</code></pre>
 <pre><code>git rm .github/workflows/hello.yml
 git commit -m "清理：刪除練習用的 workflow"
 git push</code></pre>
+<p data-env="codespaces">Codespaces 如果 push 時被拒絕（跟上面「常見錯誤」一樣的 workflow 權限問題）：先執行 <code>git reset --hard HEAD~1</code> 取消這次刪除，再到 <a href="https://github.com/{{githubUser}}/{{repoName}}/blob/main/.github/workflows/hello.yml">GitHub 網頁上的 hello.yml</a>，按右上角 <code>…</code> → <strong>Delete file</strong> → <strong>Commit changes</strong>，回到 Codespace 執行 <code>git pull</code>。</p>
 <p>再到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>刪除 <code>ENABLE_HELLO</code>。</p>
 <ul class="checklist">
   <li><label><input type="checkbox" data-check="b2-cleanup"> 已刪除 <code>hello.yml</code> 和 <code>ENABLE_HELLO</code> 變數 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/tree/main/.github/workflows">workflows 資料夾 ↗</a> <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">變數設定頁 ↗</a></label></li>

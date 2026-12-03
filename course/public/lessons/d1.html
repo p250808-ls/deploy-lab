@@ -124,7 +124,7 @@ git push</code></pre>
 git pull
 DEPLOY_PLATFORM="S3" npm run build
 aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
-    <p>這次只會上傳有變動的檔案（<code>config.js</code>、<code>build-info.json</code>）。</p>
+    <p>建置會重新產生所有檔案，所以這次每個檔案都會重新上傳；<code>--delete</code> 會刪掉 S3 上已經不存在於 <code>dist</code> 的檔案。</p>
   </li>
   <li>
     <h3>重新整理網站</h3>

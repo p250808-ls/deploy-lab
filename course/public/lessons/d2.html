@@ -189,7 +189,10 @@ aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
 </details>
 <details>
   <summary>CloudFront 網站一直顯示部署平台「S3」</summary>
-  <p>第一次打開時，CloudFront 已經記住了 D1 的版本。照「練習」的步驟 3 建立失效即可。</p>
+  <ul>
+    <li>第一次打開時，CloudFront 已經記住了 D1 的版本：照「練習」的步驟 3 建立失效</li>
+    <li>建置時忘了加 <code>DEPLOY_PLATFORM="S3 + CloudFront"</code>：重新建置、上傳，再建立失效</li>
+  </ul>
 </details>
 <details>
   <summary>建立失效時顯示 NoSuchDistribution</summary>

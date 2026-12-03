@@ -152,8 +152,8 @@ aws cloudfront create-invalidation --distribution-id {{cloudfrontDistId}} --path
   </ul>
 </details>
 <details>
-  <summary>看板顯示 🔴「伺服器回應 HTTP 404」或「回應不是 JSON」</summary>
-  <p><code>config.js</code> 的 <code>apiUrl</code> 打錯了。直接複製 ⚙ 我的參數裡的 Function URL 貼上，要包含 <code>https://</code>。</p>
+  <summary>看板顯示 🔴「伺服器回應 HTTP 403」「HTTP 404」或「連不上」</summary>
+  <p><code>config.js</code> 的 <code>apiUrl</code> 打錯了。少了 <code>https://</code> 時，瀏覽器會把它當成網站裡的路徑去 CloudFront 找，CloudFront 回 403（GitHub Pages 回 404）；網域打錯則會顯示「連不上」。直接複製 ⚙ 我的參數裡的 Function URL 貼上，要包含 <code>https://</code>。</p>
 </details>
 <details>
   <summary>改了 config.js，CloudFront 網站卻還是舊的 apiUrl</summary>
