@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>部署看板</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="board">
+    <header class="board-header">
+      <h1>部署看板</h1>
+      <span id="version" class="version">—</span>
+    </header>
+
+    <section class="panel">
+      <h2>前端</h2>
+      <dl>
+        <dt>部署平台</dt><dd id="platform">讀取中…</dd>
+        <dt>建置時間</dt><dd id="built-at">讀取中…</dd>
+        <dt>Commit</dt><dd id="commit" class="mono">讀取中…</dd>
+        <dt>頁面載入</dt><dd id="loaded-at"></dd>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>後端 API</h2>
+      <dl>
+        <dt>狀態</dt><dd id="api-status">讀取中…</dd>
+        <dt>API 訊息</dt><dd id="api-message">—</dd>
+        <dt>API 平台</dt><dd id="api-platform">—</dd>
+        <dt>API 版本</dt><dd id="api-version">—</dd>
+      </dl>
+      <p id="version-warning" class="warning" hidden></p>
+    </section>
+
+    <p class="hint">「頁面載入」是現在的時間；如果「建置時間」還停在很久以前，代表看到的是舊版本（快取或部署沒更新）。</p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

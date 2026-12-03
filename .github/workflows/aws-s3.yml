@@ -1,0 +1,57 @@
+# D5：用 OIDC 部署前端到 S3（有 CloudFront 的話順便清快取）
+# 需要的設定（Settings → Secrets and variables → Actions → Variables）：
+#   ENABLE_AWS_S3 = true
+#   AWS_ROLE_ARN = GitHub Actions 要扮演的 IAM 角色 ARN
+#   S3_BUCKET = bucket 名稱
+#   CLOUDFRONT_DISTRIBUTION_ID = CloudFront 發布 ID（D2 練完快取問題後再加）
+# 不需要任何 Secrets：OIDC 不使用長期金鑰。
+name: Deploy to S3
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "scripts/**", ".github/workflows/aws-s3.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-s3
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+
+jobs:
+  deploy:
+    if: vars.ENABLE_AWS_S3 == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 建置
+        run: npm run build
+        env:
+          DEPLOY_PLATFORM: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID != '' && 'S3 + CloudFront' || 'S3' }}
+
+      - name: 用 OIDC 取得 AWS 暫時權限
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 上傳到 S3
+        run: aws s3 sync dist "s3://$S3_BUCKET" --delete
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+
+      - name: 清除 CloudFront 快取
+        if: vars.CLOUDFRONT_DISTRIBUTION_ID != ''
+        run: aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*"
+        env:
+          DIST_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}

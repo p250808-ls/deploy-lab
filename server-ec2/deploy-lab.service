@@ -1,0 +1,27 @@
+# systemd 設定檔：讓伺服器在背景執行，SSH 斷線或重開機後都會自動啟動
+#
+# 安裝（在 EC2 上執行）：
+#   sudo cp ~/deploy-lab/server-ec2/deploy-lab.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now deploy-lab
+# 查看狀態與日誌：
+#   systemctl status deploy-lab
+#   journalctl -u deploy-lab -f
+#
+# 注意：ExecStart 的 node 路徑請先用 `command -v node` 確認，不一樣就改成你看到的路徑。
+
+[Unit]
+Description=Deploy Lab dashboard
+After=network.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/home/ec2-user/deploy-lab
+Environment=PORT=3000
+Environment=API_PLATFORM=EC2
+Environment=STATIC_DIR=/home/ec2-user/deploy-lab/dist
+ExecStart=/usr/bin/node server-ec2/server.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

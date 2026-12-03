@@ -1,0 +1,14 @@
+{
+  "name": "deploy-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "部署練習用的範例程式：部署看板",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server-ec2/server.js",
+    "dev": "node scripts/build.mjs && node server-ec2/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

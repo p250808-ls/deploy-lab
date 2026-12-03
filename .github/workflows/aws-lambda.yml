@@ -1,0 +1,48 @@
+# D5：用 OIDC 更新 Lambda 程式碼
+# 需要的設定（Settings → Secrets and variables → Actions → Variables）：
+#   ENABLE_AWS_LAMBDA = true
+#   AWS_ROLE_ARN = GitHub Actions 要扮演的 IAM 角色 ARN（可以跟 S3 共用）
+#   LAMBDA_FUNCTION_NAME = Lambda 函式名稱
+# Lambda 函式本身要先在 D3 手動建立好，這個 workflow 只負責更新程式碼。
+name: Deploy to Lambda
+
+on:
+  push:
+    branches: [main]
+    paths: ["api-lambda/**", ".github/workflows/aws-lambda.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-lambda
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+
+jobs:
+  deploy:
+    if: vars.ENABLE_AWS_LAMBDA == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 打包
+        run: cd api-lambda && zip -q ../lambda.zip index.mjs
+
+      - name: 用 OIDC 取得 AWS 暫時權限
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 更新 Lambda 程式碼
+        run: |
+          aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb://lambda.zip > /dev/null
+          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+          echo "更新完成"
+        env:
+          FUNCTION_NAME: ${{ vars.LAMBDA_FUNCTION_NAME }}

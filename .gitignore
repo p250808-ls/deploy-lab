@@ -1,0 +1,8 @@
+# 建置結果（每次部署都重新產生）
+dist/
+lambda.zip
+
+node_modules/
+.firebase/
+*.log
+.DS_Store

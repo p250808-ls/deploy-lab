@@ -1,0 +1,9 @@
+{
+  "_說明": "C3 單元才需要：把下面的 rewrites 複製到 firebase.json 的 hosting 裡面。C1、C2 先不要加，因為 Functions 還沒部署，加了會讓 Hosting 部署失敗。",
+  "rewrites": [
+    {
+      "source": "/api/**",
+      "function": { "functionId": "api", "region": "asia-east1" }
+    }
+  ]
+}

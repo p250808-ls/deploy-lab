@@ -1,0 +1,90 @@
+# D6：透過 SSH 部署到 EC2
+#
+# Security Group 平常只開放「你自己的 IP」連 SSH，GitHub 的機器連不進去。
+# 所以這個 workflow 會：用 OIDC 暫時把「這次執行的機器 IP」加進 Security Group
+# → 部署 → 不論成功失敗都把規則刪掉。SSH 不需要對全世界開放。
+#
+# 需要的設定（Settings → Secrets and variables → Actions）：
+#   Variables：ENABLE_EC2 = true
+#              AWS_ROLE_ARN = IAM 角色 ARN（需要修改 Security Group 的權限）
+#              EC2_HOST = EC2 的公有 IP 或 DNS 名稱
+#              EC2_SECURITY_GROUP_ID = EC2 的 Security Group ID（sg-開頭）
+#   Secrets：  EC2_SSH_KEY = 登入 EC2 的私鑰（.pem 檔的完整內容）
+name: Deploy to EC2
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "scripts/**", "server-ec2/**", ".github/workflows/ec2.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: ec2
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+  EC2_HOST: ${{ vars.EC2_HOST }}
+  SG_ID: ${{ vars.EC2_SECURITY_GROUP_ID }}
+
+jobs:
+  deploy:
+    if: vars.ENABLE_EC2 == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 建置
+        run: npm run build
+        env:
+          DEPLOY_PLATFORM: EC2
+
+      - name: 用 OIDC 取得 AWS 暫時權限
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 暫時開放這台機器連 SSH
+        id: open-ssh
+        run: |
+          RUNNER_IP=$(curl -fsS https://checkip.amazonaws.com)
+          aws ec2 authorize-security-group-ingress --group-id "$SG_ID" \
+            --protocol tcp --port 22 --cidr "$RUNNER_IP/32" > /dev/null
+          echo "ip=$RUNNER_IP" >> "$GITHUB_OUTPUT"
+          echo "已暫時開放 $RUNNER_IP"
+
+      - name: 設定 SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # 規則生效需要幾秒，最多重試 10 次
+          for i in $(seq 1 10); do
+            ssh-keyscan -T 5 -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ] && break
+            sleep 3
+          done
+          [ -s ~/.ssh/known_hosts ] || { echo "連不上 $EC2_HOST 的 port 22"; exit 1; }
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+
+      - name: 上傳並重新啟動服務
+        run: |
+          SSH="ssh -i $HOME/.ssh/deploy_key ec2-user@$EC2_HOST"
+          $SSH 'mkdir -p ~/deploy-lab && rm -rf ~/deploy-lab/dist ~/deploy-lab/server-ec2'
+          tar -czf - dist server-ec2 | $SSH 'tar -xzf - -C ~/deploy-lab'
+          $SSH 'sudo systemctl restart deploy-lab && systemctl is-active deploy-lab'
+
+      - name: 收回 SSH 開放
+        if: always() && steps.open-ssh.outputs.ip != ''
+        run: |
+          aws ec2 revoke-security-group-ingress --group-id "$SG_ID" \
+            --protocol tcp --port 22 --cidr "${{ steps.open-ssh.outputs.ip }}/32" > /dev/null
+          echo "已收回 ${{ steps.open-ssh.outputs.ip }}"

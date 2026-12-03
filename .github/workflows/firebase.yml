@@ -1,0 +1,53 @@
+# C2 / C3：部署到 Firebase Hosting（C3 再加上 Functions）
+# 需要的設定（Settings → Secrets and variables → Actions）：
+#   Variables：ENABLE_FIREBASE = true
+#              FIREBASE_PROJECT_ID = 你的 Firebase 專案 ID
+#              FIREBASE_DEPLOY_FUNCTIONS = true   ← C3 才加
+#   Secrets：  FIREBASE_SERVICE_ACCOUNT = 服務帳戶金鑰 JSON 的完整內容
+name: Deploy to Firebase
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "scripts/**", "api-firebase/**", "firebase.json", ".github/workflows/firebase.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.ENABLE_FIREBASE == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 建置
+        run: npm run build
+        env:
+          DEPLOY_PLATFORM: ${{ vars.FIREBASE_DEPLOY_FUNCTIONS == 'true' && 'Firebase Hosting + Functions' || 'Firebase Hosting' }}
+
+      - name: 登入 Google Cloud（服務帳戶）
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: 安裝 Functions 依賴
+        if: vars.FIREBASE_DEPLOY_FUNCTIONS == 'true'
+        run: npm ci --prefix api-firebase
+
+      - name: 部署
+        run: |
+          TARGETS=hosting
+          if [ "$DEPLOY_FUNCTIONS" = "true" ]; then TARGETS=hosting,functions; fi
+          npx --yes firebase-tools@15 deploy --only "$TARGETS" --project "$PROJECT_ID" --non-interactive
+        env:
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          DEPLOY_FUNCTIONS: ${{ vars.FIREBASE_DEPLOY_FUNCTIONS }}
