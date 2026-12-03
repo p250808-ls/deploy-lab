@@ -1,0 +1,153 @@
+<h1>E2 全面費用檢查</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 30 分鐘（2～3 天後再看一次）</span>
+  <span class="risk free">🟢 免費</span>
+  <span>前置：E1 完成</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>用「掃描全部 Region」和「按標籤找資源」兩種方法，找出 E1 漏刪的東西</li>
+  <li>學會看 AWS 帳單：哪個服務、哪個 Region 在花錢</li>
+  <li>確認 Firebase（Google Cloud）和 GitHub 也沒有在計費</li>
+  <li>知道帳單會延遲出現，所以要在之後再檢查一次</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th></tr></thead>
+  <tbody>
+    <tr><td>Firebase 專案 ID</td><td>{{firebaseProjectId}}</td></tr>
+    <tr><td>資源標籤</td><td><code>project</code> = <code>deploy-lab</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2>先搞懂：為什麼刪完還要檢查</h2>
+<ul>
+  <li><strong>開錯 Region</strong>：主控台右上角不小心切到別的 Region 建了東西，在東京的頁面完全看不到</li>
+  <li><strong>藏在別處的附屬資源</strong>：磁碟、快照、彈性 IP、日誌，主程式刪掉了它們還在</li>
+  <li><strong>帳單會延遲</strong>：AWS 帳單通常要幾小時到一天才更新；月底的費用要到下個月初才會變成正式帳單</li>
+</ul>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>掃描全部 Region</h3>
+    <p>打開 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudshell/home?region=ap-northeast-1">CloudShell</a>，整段複製貼上。會一個一個 Region 檢查，大約 1～3 分鐘：</p>
+<pre><code>echo "== 各 Region：只列出有東西的 =="
+for r in $(aws ec2 describe-regions --query 'Regions[].RegionName' --output text); do
+  i=$(aws ec2 describe-instances --region $r --filters Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations[].Instances[])' --output text 2>/dev/null)
+  v=$(aws ec2 describe-volumes --region $r --query 'length(Volumes)' --output text 2>/dev/null)
+  e=$(aws ec2 describe-addresses --region $r --query 'length(Addresses)' --output text 2>/dev/null)
+  n=$(aws ec2 describe-nat-gateways --region $r --filter Name=state,Values=pending,available --query 'length(NatGateways)' --output text 2>/dev/null)
+  s=$(aws ec2 describe-snapshots --region $r --owner-ids self --query 'length(Snapshots)' --output text 2>/dev/null)
+  l=$(aws lambda list-functions --region $r --query 'length(Functions)' --output text 2>/dev/null)
+  if [ "$i$v$e$n$s$l" != "000000" ]; then
+    echo "$r：執行個體 $i、磁碟 $v、彈性 IP $e、NAT $n、快照 $s、Lambda $l"
+  fi
+done
+echo "== S3 bucket（全帳號）=="
+aws s3 ls
+echo "== CloudFront 發布（全帳號）=="
+aws cloudfront list-distributions --query 'DistributionList.Items[].[Id,DomainName,Status]' --output text
+echo "== 名稱含 deploy-lab 的 IAM 角色 =="
+aws iam list-roles --query "Roles[?contains(RoleName, 'deploy-lab')].RoleName" --output text
+echo "== GitHub OIDC 身分提供者 =="
+aws iam list-open-id-connect-providers --query 'OpenIDConnectProviderList[].Arn' --output text
+echo "== 掃描完成 =="</code></pre>
+    <p><strong>理想結果</strong>：每個「==」標題下面都是空的，最後出現「掃描完成」。有東西的話，照下面判斷：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>看到</th><th>是什麼</th><th>處理</th></tr></thead>
+      <tbody>
+        <tr><td>某個 Region 有執行個體、磁碟、彈性 IP、NAT</td><td>會計費的資源</td><td>主控台切到那個 Region，刪除或終止。<strong>NAT Gateway 每小時都在計費，優先處理</strong></td></tr>
+        <tr><td>快照</td><td>磁碟的備份，按容量計費</td><td>EC2 → 快照，確認不需要後刪除</td></tr>
+        <tr><td>S3 bucket</td><td>可能是 E1 漏刪的，也可能是別的用途</td><td>名稱是 <code>deploy-lab</code> 開頭的就刪除；不認得的不要亂刪，先查是誰建的</td></tr>
+        <tr><td>CloudFront、IAM 角色、OIDC 提供者</td><td>E1 漏刪的</td><td>回到 E1 對應的步驟</td></tr>
+        <tr><td>某行出現空白而不是 0</td><td>那個 Region 查詢失敗（通常是沒開啟的 Region）</td><td>可以忽略</td></tr>
+      </tbody>
+    </table></div>
+  </li>
+
+  <li>
+    <h3>用標籤找漏網之魚</h3>
+    <p>每個 AWS 資源都有加 <code>project=deploy-lab</code> 標籤，這一步就是那個標籤派上用場的時候。</p>
+    <ol>
+      <li>打開 <a href="https://console.aws.amazon.com/resource-groups/tag-editor/find-resources">Tag Editor（標籤編輯器）</a></li>
+      <li><strong>區域</strong>：選 <strong>所有區域</strong>（All regions）</li>
+      <li><strong>資源類型</strong>：選 <strong>所有支援的資源類型</strong></li>
+      <li><strong>標籤</strong>：索引鍵 <code>project</code>，值 <code>deploy-lab</code></li>
+      <li>按 <strong>搜尋資源</strong></li>
+    </ol>
+    <p>理想結果是 0 筆。剛刪除的資源可能還會出現幾小時，點進去如果顯示找不到就沒關係。</p>
+  </li>
+
+  <li>
+    <h3>看 AWS 帳單</h3>
+    <ol>
+      <li><a href="https://console.aws.amazon.com/billing/home">帳單與成本管理首頁</a>：看「本月至今的費用」和剩餘的額度</li>
+      <li><a href="https://console.aws.amazon.com/billing/home#/bills">帳單</a>頁面：展開 <strong>依服務收費</strong>，每個服務都可以再展開看到是哪個 Region、哪個項目</li>
+      <li><a href="https://console.aws.amazon.com/costmanagement/home#/cost-explorer">Cost Explorer</a>：時間選最近 7 天、<strong>精細程度選每日</strong>，分組依據選 <strong>服務</strong>。刪除資源後的那幾天，每日費用應該降到 0 或接近 0</li>
+      <li><a href="https://console.aws.amazon.com/billing/home#/freetier">免費方案頁面</a>：看有沒有哪個服務快用完免費額度</li>
+    </ol>
+    <div class="callout"><p>在主控台看 Cost Explorer 是免費的。費用常常是 0.01 美元以下的零頭（例如 S3 請求、CloudShell 的流量），這是正常的。要注意的是<strong>每天都在增加</strong>的項目，那代表還有東西開著。</p></div>
+  </li>
+
+  <li>
+    <h3>確認 Firebase / Google Cloud</h3>
+    <ol>
+      <li><a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/usage/details">Firebase 使用量與帳單</a>：方案應該顯示 <strong>Spark</strong></li>
+      <li><a href="https://console.cloud.google.com/billing">Google Cloud 帳單</a>：確認 deploy-lab 的 Firebase 專案已經沒有連結帳單帳戶（降回 Spark 後會自動解除）。點帳單帳戶 → <strong>報表</strong>，看最近有沒有費用</li>
+      <li>不再使用 Google Cloud 付款的話，可以在帳單帳戶頁面 <strong>關閉帳單帳戶</strong>。關閉前確認沒有其他專案在用</li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>確認 GitHub</h3>
+    <ol>
+      <li><a href="https://github.com/settings/billing">GitHub 帳單頁面</a>：Actions 用在公開 repo 是免費的；確認 Codespaces 的用量沒有超出每月免費額度</li>
+      <li><a href="https://github.com/codespaces">Codespaces 清單</a>：沒在用的都刪掉，停止狀態的 Codespace 仍然會占用儲存空間額度</li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>排好之後的檢查</h3>
+    <p>帳單會延遲，所以今天看到 0 還不算結束：</p>
+    <ul>
+      <li><strong>2～3 天後</strong>：再看一次 Cost Explorer 的每日費用，應該是 0</li>
+      <li><strong>下個月初</strong>：AWS 會寄出上個月的正式帳單，打開確認金額</li>
+      <li><strong>預算警示保留著</strong>：A1 設定的預算會在有費用時寄信通知你，是最後一道防線</li>
+    </ul>
+    <p>可以現在就在手機的行事曆加兩個提醒。</p>
+  </li>
+</ol>
+
+<h2>檢查點</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="e2-scan"> 全 Region 掃描每個標題下都是空的</label></li>
+  <li><label><input type="checkbox" data-check="e2-tag"> Tag Editor 用 <code>project=deploy-lab</code> 搜尋所有區域，找不到還存在的資源 <a class="check-link" href="https://console.aws.amazon.com/resource-groups/tag-editor/find-resources">Tag Editor ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="e2-daily"> Cost Explorer 最近幾天的每日費用是 0 或只剩零頭 <a class="check-link" href="https://console.aws.amazon.com/costmanagement/home#/cost-explorer">Cost Explorer ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="e2-firebase"> Firebase 專案是 Spark 方案（或已刪除） <a class="check-link" href="https://console.firebase.google.com/project/{{firebaseProjectId}}/usage/details">使用量與帳單 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="e2-github"> GitHub 沒有用不到的 Codespace <a class="check-link" href="https://github.com/codespaces">Codespaces ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="e2-remind"> 已經在行事曆排好 2～3 天後和下個月初的檢查</label></li>
+</ul>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>掃描指令顯示 AccessDenied 或 UnauthorizedOperation</summary>
+  <p>目前登入的身分沒有讀取這些服務的權限。用你平常操作課程的身分（有完整權限的那一個）登入再開 CloudShell。</p>
+</details>
+<details>
+  <summary>資源都刪了，帳單上今天還是有新的費用</summary>
+  <p>帳單是延遲更新的，今天看到的可能是昨天產生的。用 Cost Explorer 看<strong>每日</strong>費用，確認刪除之後的那一天開始降下來。如果隔兩天還是每天都有，展開帳單找出是哪個服務、哪個 Region。</p>
+</details>
+<details>
+  <summary>帳單出現 VPC 或「Public IPv4 address」的費用</summary>
+  <p>還有東西占用公有 IP：沒終止的 EC2，或是沒釋放的彈性 IP。看掃描結果的「執行個體」和「彈性 IP」，到那個 Region 的 EC2 → 彈性 IP，選 <strong>釋放</strong>。</p>
+</details>
+<details>
+  <summary>有一筆看不懂的費用，或金額比預期高</summary>
+  <p>先在 <a href="https://console.aws.amazon.com/billing/home#/bills">帳單</a>找出服務和 Region，刪掉對應的資源。如果是不小心產生的費用，可以到 <a href="https://support.aws.amazon.com/#/contacts/aws-account-support">AWS 帳戶與帳單支援</a>開案件說明情況，帳單問題的支援是免費的。練習帳號第一次的意外費用，AWS 有時會酌情減免，但不保證。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>沒有新的資源。課程到這裡全部完成 🎉 保留下來的只有：GitHub repo、你選擇保留的免費網站，以及 AWS 預算警示。</p>

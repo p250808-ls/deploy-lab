@@ -43,8 +43,8 @@ window.COURSE = {
       { id: "d6", title: "Actions 透過 SSH 部署到 EC2", ready: true }
     ]},
     { group: "E. 收尾", items: [
-      { id: "e1", title: "逐項關閉服務" },
-      { id: "e2", title: "全面費用檢查" }
+      { id: "e1", title: "逐項關閉服務", ready: true },
+      { id: "e2", title: "全面費用檢查", ready: true }
     ]}
   ],
 

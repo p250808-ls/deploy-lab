@@ -1,0 +1,216 @@
+<h1>E1 逐項關閉服務</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 60 分鐘（含等待 CloudFront 停用）</span>
+  <span class="risk free">🟢 免費（這課是在停止計費）</span>
+  <span>前置：做過的單元都可以，沒做過的項目跳過</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>照正確的順序刪除課程中建立的資源，不留下會計費或有資安風險的東西</li>
+  <li>理解為什麼要有順序：先關自動部署、再刪被依賴的資源</li>
+  <li>決定哪些免費的東西可以保留當作作品</li>
+</ul>
+
+<h2>本課參數</h2>
+<p>刪除指令和連結會用到前面填過的參數。沒做過的單元，對應的參數空著沒關係，直接跳過那一項。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub 帳號 / Repo</td><td>{{githubUser}} / {{repoName}}</td></tr>
+    <tr><td>Firebase 專案 ID</td><td>{{firebaseProjectId}}</td></tr>
+    <tr><td>S3 bucket</td><td>{{s3Bucket}}</td></tr>
+    <tr><td>CloudFront 發布 ID</td><td>{{cloudfrontDistId}}</td></tr>
+    <tr><td>EC2 安全群組 ID</td><td>{{ec2SgId}}</td></tr>
+  </tbody>
+</table></div>
+
+<h2>先搞懂：為什麼要照順序刪</h2>
+<ul>
+  <li><strong>先關 GitHub 的開關</strong>：不然資源刪掉後，下一次 push 每個 workflow 都會失敗；更糟的是 workflow 可能把你剛清空的 bucket 又放回檔案</li>
+  <li><strong>先刪使用者、再刪被使用的</strong>：EC2 終止後安全群組才刪得掉；CloudFront 刪掉後 bucket 才沒有人在讀；Functions 刪掉後才能把 Firebase 降回免費方案</li>
+  <li><strong>先刪會計費的</strong>：時間不夠的話，至少做完前三步（開關、EC2、CloudFront 停用）</li>
+</ul>
+
+<h2>先決定要保留什麼</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>資源</th><th>建議</th><th>原因</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub repo</td><td>保留</td><td>免費，是你的作品和筆記</td></tr>
+    <tr><td>GitHub Pages 網站</td><td>可保留</td><td>免費，放在履歷上很方便</td></tr>
+    <tr><td>Firebase Hosting（Spark 方案）</td><td>可保留</td><td>免費，降回 Spark 後不會收費</td></tr>
+    <tr><td>AWS 預算警示</td><td>保留</td><td>免費，帳號還在就一直有用</td></tr>
+    <tr><td>所有 AWS 資源、Firebase Functions、Blaze 方案</td><td><strong>刪除</strong></td><td>會計費，或需要綁信用卡</td></tr>
+    <tr><td>金鑰、私鑰、服務帳戶</td><td><strong>刪除</strong></td><td>不計費，但外洩就有資安風險</td></tr>
+  </tbody>
+</table></div>
+
+<h2>還沒清理的資源</h2>
+<p>這份清單來自各課的「我已建立」勾選。每清完一項，在下面勾選「已清理」，這裡和首頁的資源清單都會更新。</p>
+<div class="card" data-cleanup-summary></div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>關掉 GitHub 的自動部署開關</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數頁面</a>，刪除（或改成 <code>false</code>）下面的變數。有保留 Pages 或 Firebase Hosting 的話，它們的開關可以留著：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>變數</th><th>控制的 workflow</th><th>處理</th></tr></thead>
+      <tbody>
+        <tr><td><code>ENABLE_EC2</code></td><td>Deploy to EC2</td><td>刪除</td></tr>
+        <tr><td><code>ENABLE_AWS_S3</code></td><td>Deploy to S3</td><td>刪除</td></tr>
+        <tr><td><code>ENABLE_AWS_LAMBDA</code></td><td>Deploy to Lambda</td><td>刪除</td></tr>
+        <tr><td><code>ENABLE_FIREBASE</code></td><td>Firebase 部署</td><td>不保留 Firebase 網站就刪除</td></tr>
+        <tr><td><code>ENABLE_PAGES</code></td><td>GitHub Pages</td><td>保留 Pages 就留著</td></tr>
+      </tbody>
+    </table></div>
+    <p>其他 AWS 變數（<code>AWS_ROLE_ARN</code>、<code>S3_BUCKET</code>、<code>CLOUDFRONT_DISTRIBUTION_ID</code>、<code>LAMBDA_FUNCTION_NAME</code>、<code>EC2_HOST</code>、<code>EC2_SECURITY_GROUP_ID</code>）也一起刪除。</p>
+    <p>再到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions">Secrets 頁面</a>：刪除 <code>EC2_SSH_KEY</code>。不保留 Firebase 自動部署的話，也刪除 <code>FIREBASE_SERVICE_ACCOUNT</code>。</p>
+    <ul class="checklist" id="cleanup-ec2-ssh-secret">
+      <li><label><input type="checkbox" data-removed="ec2-ssh-secret"> 已清理：<code>EC2_SSH_KEY</code> 和 EC2 部署變數</label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>終止 EC2 <span class="risk paid">🔴 最優先</span></h3>
+    <ol>
+      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體清單</a>：勾選 <code>deploy-lab</code> → <strong>執行個體狀態</strong> → <strong>終止（刪除）執行個體</strong>。等狀態變成「已終止」（清單裡還會顯示約 1 小時，之後自動消失）</li>
+      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Volumes:">磁碟區</a>：應該是空的。有留下來的 8 GiB 磁碟，勾選 → 動作 → 刪除</li>
+      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroups:">安全群組</a>：刪除 <code>deploy-lab-sg</code>。名稱是 <code>default</code> 的不用刪，也刪不掉</li>
+      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#KeyPairs:">金鑰對</a>：刪除 <code>deploy-lab-key</code></li>
+      <li>刪除私鑰檔：
+        <div data-env="local"><p>PowerShell 執行 <code>Remove-Item $HOME\.ssh\deploy-lab-key.pem</code>，備份到隨身碟的那份也刪掉。</p></div>
+        <div data-env="codespaces"><p>CloudShell 執行 <code>rm ~/.ssh/deploy-lab-key.pem</code>，電腦下載資料夾裡如果還有也刪掉。</p></div>
+      </li>
+    </ol>
+    <ul class="checklist" id="cleanup-ec2-instance">
+      <li><label><input type="checkbox" data-removed="ec2-instance"> 已清理：EC2 執行個體已終止，沒有留下磁碟</label></li>
+      <li id="cleanup-ec2-extras"><label><input type="checkbox" data-removed="ec2-extras"> 已清理：安全群組、金鑰對、私鑰檔</label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>停用 CloudFront（要等，所以先做）</h3>
+    <ol>
+      <li><a href="https://console.aws.amazon.com/cloudfront/v4/home#/distributions">CloudFront 主控台</a>：勾選發布 <code>{{cloudfrontDistId}}</code> → <strong>停用</strong>（Disable）</li>
+      <li>狀態會顯示「部署中」，大約 5～15 分鐘。<strong>先去做步驟 5、6、7</strong>，等一下再回來</li>
+      <li>狀態變成停用完成後，勾選 → <strong>刪除</strong></li>
+      <li>左側選單 <strong>安全性</strong> → <strong>來源存取</strong>（Origin access）：刪除 D2 建立的 OAC</li>
+    </ol>
+    <ul class="checklist" id="cleanup-cloudfront-dist">
+      <li><label><input type="checkbox" data-removed="cloudfront-dist"> 已清理：CloudFront 發布和 OAC 都已刪除</label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>刪除 S3 bucket（CloudFront 刪除後）</h3>
+    <p>在 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudshell/home?region=ap-northeast-1">CloudShell</a> 執行，一次清空檔案並刪除 bucket：</p>
+<pre><code>aws s3 rb s3://{{s3Bucket}} --force</code></pre>
+    <p>看到 <code>remove_bucket: {{s3Bucket}}</code> 就完成了。<code>--force</code> 會先刪除裡面所有檔案，<strong>無法復原</strong>，執行前確認名稱沒錯。</p>
+    <ul class="checklist" id="cleanup-s3-bucket">
+      <li><label><input type="checkbox" data-removed="s3-bucket"> 已清理：S3 bucket <a class="check-link" href="https://console.aws.amazon.com/s3/buckets">S3 清單 ↗</a></label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>刪除 Lambda</h3>
+    <p>在 CloudShell 執行：</p>
+<pre><code>aws lambda delete-function --function-name deploy-lab-api
+aws logs delete-log-group --log-group-name /aws/lambda/deploy-lab-api
+aws iam list-roles --query "Roles[?starts_with(RoleName, 'deploy-lab-api-role')].RoleName" --output text</code></pre>
+    <p>最後一行會印出 Lambda 自動建立的角色名稱（例如 <code>deploy-lab-api-role-ab12cd34</code>）。到 <a href="https://console.aws.amazon.com/iam/home#/roles">IAM 角色</a> 搜尋這個名稱，勾選後刪除。主控台會自動移除角色上的政策，用指令刪的話要先一條一條移除，比較麻煩。</p>
+    <ul class="checklist" id="cleanup-lambda-fn">
+      <li><label><input type="checkbox" data-removed="lambda-fn"> 已清理：函式、日誌群組、執行角色</label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>刪除 GitHub 用的 OIDC 角色</h3>
+    <ol>
+      <li><a href="https://console.aws.amazon.com/iam/home#/roles">IAM 角色</a>：搜尋 <code>github-actions-deploy-lab</code>，勾選 → 刪除（輸入角色名稱確認）</li>
+      <li><a href="https://console.aws.amazon.com/iam/home#/identity_providers">IAM 身分提供者</a>：勾選 <code>token.actions.githubusercontent.com</code> → 刪除。如果你其他的專案也有用 GitHub OIDC，這個就留著</li>
+    </ol>
+    <ul class="checklist" id="cleanup-github-oidc">
+      <li><label><input type="checkbox" data-removed="github-oidc"> 已清理：OIDC 角色、身分提供者、GitHub 的 AWS 變數</label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>刪除 Firebase Functions 並降回 Spark</h3>
+    <p>在本機或 Codespace 的終端機（已經 <code>firebase login</code>）執行：</p>
+<pre><code>firebase functions:delete api --region asia-east1 --project {{firebaseProjectId}} --force</code></pre>
+    <ol>
+      <li><a href="https://console.cloud.google.com/artifacts?project={{firebaseProjectId}}">Artifact Registry</a>：勾選 <code>asia-east1</code> 的 <code>gcf-artifacts</code> → 刪除</li>
+      <li><a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/usage/details">使用量與帳單</a> → <strong>詳細資料與設定</strong> → <strong>修改方案</strong> → 選 <strong>Spark</strong></li>
+    </ol>
+    <ul class="checklist" id="cleanup-firebase-functions">
+      <li><label><input type="checkbox" data-removed="firebase-functions"> 已清理：Functions 和容器映像檔</label></li>
+      <li id="cleanup-firebase-blaze"><label><input type="checkbox" data-removed="firebase-blaze"> 已清理：方案已降回 Spark <a class="check-link" href="https://console.firebase.google.com/project/{{firebaseProjectId}}/usage/details">使用量與帳單 ↗</a></label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>刪除 Firebase 服務帳戶金鑰</h3>
+    <p>如果還要保留 Firebase 自動部署就跳過；否則打開 <a href="https://console.cloud.google.com/iam-admin/serviceaccounts?project={{firebaseProjectId}}">服務帳戶</a>，點 <code>github-deploy@…</code> → <strong>金鑰</strong>分頁 → 刪除金鑰。不再使用的話，可以把整個服務帳戶刪除。GitHub 的 <code>FIREBASE_SERVICE_ACCOUNT</code> 在步驟 1 已經刪了。</p>
+    <ul class="checklist" id="cleanup-firebase-sa-key">
+      <li><label><input type="checkbox" data-removed="firebase-sa-key"> 已清理：服務帳戶金鑰（保留自動部署的話不用勾）</label></li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>決定 Firebase 專案和 GitHub 網站要不要留</h3>
+    <ul>
+      <li><strong>Firebase 專案</strong>：Spark 方案免費，可以保留。要刪除：<a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/settings/general">專案設定</a> → 最下方 <strong>刪除專案</strong>（30 天內可以救回）</li>
+      <li><strong>GitHub Pages</strong>：可以保留。要下架：<a href="https://github.com/{{githubUser}}/{{repoName}}/settings/pages">Pages 設定頁</a> → <strong>Unpublish site</strong>，並刪除 <code>ENABLE_PAGES</code></li>
+      <li><strong>Codespace</strong>：到 <a href="https://github.com/codespaces">github.com/codespaces</a>，在 Codespace 右邊的 <code>…</code> 選 <strong>Delete</strong>。沒有 push 的修改會一起消失，先確認都 push 了</li>
+      <li><strong>GitHub repo</strong>：建議保留</li>
+      <li><strong>AWS 預算警示</strong>：保留</li>
+    </ul>
+    <p>有刪除的才勾，保留的不用勾：</p>
+    <ul class="checklist">
+      <li id="cleanup-firebase-project"><label><input type="checkbox" data-removed="firebase-project"> 已刪除：Firebase 專案</label></li>
+      <li id="cleanup-gh-pages"><label><input type="checkbox" data-removed="gh-pages"> 已下架：GitHub Pages</label></li>
+      <li id="cleanup-codespace"><label><input type="checkbox" data-removed="codespace"> 已刪除：Codespace</label></li>
+      <li id="cleanup-github-repo"><label><input type="checkbox" data-removed="github-repo"> 已刪除：GitHub repo（不建議）</label></li>
+      <li id="cleanup-aws-budgets"><label><input type="checkbox" data-removed="aws-budgets"> 已刪除：AWS 預算（不建議）</label></li>
+    </ul>
+  </li>
+</ol>
+
+<h2>檢查點</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="e1-summary"> 本頁上方「還沒清理的資源」只剩你決定保留的項目</label></li>
+  <li><label><input type="checkbox" data-check="e1-actions"> push 一個小修改後，Actions 頁面沒有出現失敗的 workflow（被略過的灰色沒關係） <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="e1-ec2"> 東京的 EC2 沒有執行中或已停止的執行個體 <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="e1-cf"> CloudFront 沒有任何發布 <a class="check-link" href="https://console.aws.amazon.com/cloudfront/v4/home#/distributions">CloudFront ↗</a></label></li>
+</ul>
+<p>確實找不找得到漏網之魚，E2 會用全部 Region 掃描和帳單再確認一次。</p>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>CloudFront 的「刪除」按鈕是灰色的</summary>
+  <p>還沒停用，或停用還在部署中。等「上次修改時間」不再顯示「部署中」再試，最多可能要 15 分鐘。</p>
+</details>
+<details>
+  <summary>刪除安全群組時顯示 has a dependent object 或 DependencyViolation</summary>
+  <p>EC2 還沒完全終止。等執行個體狀態變成「已終止」再刪。</p>
+</details>
+<details>
+  <summary><code>aws s3 rb</code> 顯示 BucketNotEmpty</summary>
+  <p>bucket 開了版本控制，舊版本的檔案還在。到 <a href="https://console.aws.amazon.com/s3/buckets">S3 主控台</a>選這個 bucket → <strong>清空</strong>（Empty），輸入 <code>permanently delete</code> 確認，再按 <strong>刪除</strong>。</p>
+</details>
+<details>
+  <summary><code>aws s3 rb</code> 或其他指令顯示 NoSuchBucket、ResourceNotFoundException</summary>
+  <p>已經刪過了，或名稱不對。到主控台看一下清單，確認不在了就可以勾選。</p>
+</details>
+<details>
+  <summary>firebase functions:delete 顯示要登入或沒有權限</summary>
+  <p>Codespace 重建過會需要重新登入：執行 <code>firebase login --no-localhost</code>，照 C1 的方式完成登入再刪。也可以改到 <a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/functions">Firebase 主控台的 Functions 頁面</a>，在 <code>api</code> 右邊的選單選 <strong>刪除函式</strong>。</p>
+</details>
+<details>
+  <summary>Firebase 不讓我降回 Spark</summary>
+  <p>還有 Spark 不支援的服務在使用，最常見的是 Functions 沒刪乾淨。先到 Functions 頁面確認沒有任何函式，再試一次。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>這一課就是清理。全部做完後，接著做 <a href="#/e2">E2 全面費用檢查</a>，從帳單確認真的沒有東西在計費。</p>

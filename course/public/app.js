@@ -3,7 +3,7 @@
   "use strict";
 
   var COURSE = window.COURSE;
-  var KEYS = { params: "dl.params", checks: "dl.checks", resources: "dl.resources", done: "dl.done" };
+  var KEYS = { params: "dl.params", checks: "dl.checks", resources: "dl.resources", done: "dl.done", removed: "dl.removed" };
   var lessonCache = {};
 
   // ---------- 儲存 ----------
@@ -112,13 +112,14 @@
   function renderHome() {
     var done = load(KEYS.done);
     var created = load(KEYS.resources);
+    var removed = load(KEYS.removed);
     var units = allUnits();
     var doneCount = units.filter(function (u) { return done[u.id]; }).length;
     var params = getParams();
     var missingParams = COURSE.params.filter(function (p) { return p.type !== "select" && !p.later && !params[p.key]; });
 
     var resRows = COURSE.resources.map(function (r) {
-      return "<tr><td>" + (created[r.id] ? "🟠 已建立" : "—") + "</td><td>" + escapeHtml(r.name) +
+      return "<tr><td>" + (removed[r.id] ? "✅ 已清理" : created[r.id] ? "🟠 已建立" : "—") + "</td><td>" + escapeHtml(r.name) +
         "</td><td>" + r.unit.toUpperCase() + "</td><td>" + riskBadge(r.risk) + "</td><td>" + escapeHtml(r.cleanup) + "</td></tr>";
     }).join("");
 
@@ -135,7 +136,7 @@
       "</ol></div>" +
       '<div class="card"><h2>進度</h2><p>已完成 <strong>' + doneCount + "</strong> / " + units.length + " 課</p>" +
       '<div class="progress"><div style="width:' + Math.round(doneCount / units.length * 100) + '%"></div></div></div>' +
-      '<div class="card"><h2>已建立資源清單</h2><p class="muted">在各課勾選「我已建立」的資源會出現在這裡，E1 會依這份清單逐項刪除。</p>' +
+      '<div class="card"><h2>已建立資源清單</h2><p class="muted">在各課勾選「我已建立」的資源會標示 🟠；在 E1 勾選「已清理」後變成 ✅。</p>' +
       '<div class="table-wrap"><table><thead><tr><th>狀態</th><th>資源</th><th>單元</th><th>費用</th><th>清理方式</th></tr></thead><tbody>' +
       resRows + "</tbody></table></div></div>" +
       '<p class="legend">費用標示：' + riskBadge("free") + " " + riskBadge("maybe") + " " + riskBadge("paid") + "</p>";
@@ -259,12 +260,57 @@
       });
     });
 
+    // E1：已清理的資源
+    var removedMap = load(KEYS.removed);
+    content.querySelectorAll("input[data-removed]").forEach(function (box) {
+      box.checked = !!removedMap[box.dataset.removed];
+      box.addEventListener("change", function () {
+        var r = load(KEYS.removed);
+        r[box.dataset.removed] = box.checked;
+        save(KEYS.removed, r);
+        renderCleanupSummary(content);
+      });
+    });
+    renderCleanupSummary(content);
+
     document.getElementById("complete-btn").addEventListener("click", function () {
       var d = load(KEYS.done);
       d[unit.id] = !d[unit.id];
       save(KEYS.done, d);
       route();
     });
+  }
+
+  // E1 頁面上方的「還沒清理」清單：已建立但還沒勾「已清理」的資源
+  function renderCleanupSummary(content) {
+    var box = content.querySelector("[data-cleanup-summary]");
+    if (!box) return;
+    var created = load(KEYS.resources);
+    var removed = load(KEYS.removed);
+    var order = { paid: 0, maybe: 1, free: 2 };
+    var left = COURSE.resources.filter(function (r) { return created[r.id] && !removed[r.id]; })
+      .sort(function (a, b) { return order[a.risk] - order[b.risk]; }); // 會計費的排前面
+    var anyCreated = COURSE.resources.some(function (r) { return created[r.id]; });
+    if (!anyCreated) {
+      box.innerHTML = '<p class="muted">各課都沒有勾選「我已建立」，所以這裡沒有清單。請照下方每一項自己確認。</p>';
+    } else if (!left.length) {
+      box.innerHTML = '<p><span class="tag ok">全部清理完成</span> 勾選過「我已建立」的資源都已標示為已清理。接著做 E2 確認帳單。</p>';
+    } else {
+      var onlyFree = left.every(function (r) { return r.risk === "free"; });
+      box.innerHTML = (onlyFree
+        ? '<p><span class="tag ok">會計費的都清理完了</span> 剩下的都是免費項目，決定保留的不用勾。</p>'
+        : '<p><span class="tag warn">還有會計費的資源</span> 從最上面的開始清。</p>') +
+        "<p>還沒清理（" + left.length + " 項）：</p><ul>" + left.map(function (r) {
+        return "<li>" + riskBadge(r.risk) + " " + escapeHtml(r.name) + '（<a href="#cleanup-' + r.id + '" class="jump">跳到這一項</a>）</li>';
+      }).join("") + "</ul>";
+      box.querySelectorAll("a.jump").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          e.preventDefault();
+          var target = document.getElementById(a.getAttribute("href").slice(1));
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    }
   }
 
   // ---------- 參數面板 ----------
