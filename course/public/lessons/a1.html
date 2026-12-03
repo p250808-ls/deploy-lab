@@ -78,7 +78,7 @@
       <p>AWS 任何頁面都不會顯示密碼，只能重設。</p>
       <ol>
         <li><strong>找出 root 的 Email</strong>：打開 <a href="https://console.aws.amazon.com/billing/home#/account">帳戶頁面</a>，「帳戶設定」的電子郵件地址就是。顯示沒有權限的話，改在信箱搜尋 AWS 寄來的「Welcome to Amazon Web Services」</li>
-        <li>登出後打開 <a href="https://console.aws.amazon.com/">AWS 登入頁</a>，選 <strong>根使用者</strong>（Root user），輸入那個 Email</li>
+        <li>登出後打開 <a href="https://console.aws.amazon.com/">AWS 登入頁</a>，選 <strong>根使用者</strong>（Root user），輸入那個 Email。如果出現「How would you like to sign in?」讓你選 <strong>Sign in with Builder ID</strong> 或 <strong>Sign in with root user</strong>，選 <strong>root user</strong>（Builder ID 是平常練習用的另一種登入身分，不是 root）</li>
         <li>按 <strong>忘記密碼？</strong>，到信箱點重設連結，設定新密碼</li>
         <li>用 Email 和新密碼登入後，在 CloudShell 執行 <code>aws sts get-caller-identity</code>，<code>Arn</code> 結尾是 <code>:root</code> 就成功了</li>
       </ol>
