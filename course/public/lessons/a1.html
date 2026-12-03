@@ -59,6 +59,20 @@
   <li>
     <h3>幫 root 帳號加上 MFA</h3>
     <p>root 帳號就是註冊時用的 Email 帳號，權限最大。被盜用的話，對方可以在任何 Region 開大量機器。</p>
+    <details>
+      <summary>怎麼確認我現在登入的是不是 root？</summary>
+      <p>點控制台左下角（或上方 <code>&gt;_</code> 圖示）的 <strong>CloudShell</strong>，等終端機開好後輸入：</p>
+<pre><code>aws sts get-caller-identity</code></pre>
+      <div class="table-wrap"><table>
+        <thead><tr><th>結果中 <code>Arn</code> 的結尾</th><th>目前登入的是</th></tr></thead>
+        <tbody>
+          <tr><td><code>:root</code></td><td>root 帳號</td></tr>
+          <tr><td><code>:user/名稱</code></td><td>IAM 使用者（不是 root）</td></tr>
+          <tr><td><code>:assumed-role/…</code></td><td>透過角色或 SSO 登入（不是 root），通常是組織管理的帳號</td></tr>
+        </tbody>
+      </table></div>
+      <p>也可以從登入方式判斷：登入頁選「根使用者」（Root user）並輸入<strong>註冊時的 Email</strong>，就是 root。忘記註冊用哪個信箱時，可以在信箱搜尋 AWS 寄來的「Welcome to Amazon Web Services」。</p>
+    </details>
     <ol>
       <li>用 root 帳號登入 <a href="https://console.aws.amazon.com/">AWS 控制台</a></li>
       <li>點右上角帳號名稱 → <strong>安全憑證</strong>（Security credentials）</li>
@@ -133,6 +147,10 @@
 </ul>
 
 <h2>常見錯誤</h2>
+<details>
+  <summary>控制台首頁的「成本與用量」已經有費用，但我還沒開始做 D 單元</summary>
+  <p>帳號裡有之前建立、還在運作的資源。「成本與用量」圖表下方會列出是哪些服務（例如 EC2、Lightsail、Elastic Load Balancing）。到 <a href="https://console.aws.amazon.com/costmanagement/home#/cost-explorer">Cost Explorer</a> 依「區域」分組，找出它們在哪個 Region，切換到那個 Region 確認是否還需要；不需要就刪除。這些資源通常不在東京，所以切到東京時看不到。</p>
+</details>
 <details>
   <summary>預算頁面顯示沒有權限（Access denied）</summary>
   <p>你用的不是 root 帳號，或是組織帳號限制了帳單存取。請用註冊時的 Email（root）登入再試。</p>
