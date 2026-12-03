@@ -71,7 +71,18 @@
           <tr><td><code>:assumed-role/…</code></td><td>透過角色或 SSO 登入（不是 root），通常是組織管理的帳號</td></tr>
         </tbody>
       </table></div>
-      <p>也可以從登入方式判斷：登入頁選「根使用者」（Root user）並輸入<strong>註冊時的 Email</strong>，就是 root。忘記註冊用哪個信箱時，可以在信箱搜尋 AWS 寄來的「Welcome to Amazon Web Services」。</p>
+      <p>也可以從登入方式判斷：登入頁選「根使用者」（Root user）並輸入<strong>註冊時的 Email</strong>，就是 root。</p>
+    </details>
+    <details>
+      <summary>不知道 root 的 Email 或密碼，怎麼用 root 登入？</summary>
+      <p>AWS 任何頁面都不會顯示密碼，只能重設。</p>
+      <ol>
+        <li><strong>找出 root 的 Email</strong>：打開 <a href="https://console.aws.amazon.com/billing/home#/account">帳戶頁面</a>，「帳戶設定」的電子郵件地址就是。顯示沒有權限的話，改在信箱搜尋 AWS 寄來的「Welcome to Amazon Web Services」</li>
+        <li>登出後打開 <a href="https://console.aws.amazon.com/">AWS 登入頁</a>，選 <strong>根使用者</strong>（Root user），輸入那個 Email</li>
+        <li>按 <strong>忘記密碼？</strong>，到信箱點重設連結，設定新密碼</li>
+        <li>用 Email 和新密碼登入後，在 CloudShell 執行 <code>aws sts get-caller-identity</code>，<code>Arn</code> 結尾是 <code>:root</code> 就成功了</li>
+      </ol>
+      <p>透過 AWS Organizations 建立的帳號，root 一開始沒有密碼，也是用「忘記密碼」設定第一組。學校或公司管理的帳號，root 由管理員控管，請不要自行設定。</p>
     </details>
     <ol>
       <li>用 root 帳號登入 <a href="https://console.aws.amazon.com/">AWS 控制台</a></li>
