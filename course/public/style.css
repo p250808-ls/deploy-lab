@@ -134,6 +134,7 @@ ol.steps > li { margin-bottom: 18px; }
 .checklist li { padding: 6px 0; }
 .checklist label { cursor: pointer; display: flex; gap: 8px; align-items: flex-start; }
 .checklist input { margin-top: 7px; }
+.check-link { margin-left: 6px; font-size: 0.85rem; white-space: nowrap; }
 
 details { border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; margin: 8px 0; background: #fff; }
 details summary { cursor: pointer; font-weight: 600; }

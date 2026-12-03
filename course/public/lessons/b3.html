@@ -99,10 +99,10 @@
 
 <h2>檢查點 1：第一次部署成功</h2>
 <ul class="checklist">
-  <li><label><input type="checkbox" data-check="b3-first-platform"> 部署平台顯示「GitHub Pages」（不是「本機」）</label></li>
-  <li><label><input type="checkbox" data-check="b3-first-commit"> Commit 和 GitHub 上最新一筆 commit 的前 7 碼相同</label></li>
-  <li><label><input type="checkbox" data-check="b3-first-time"> 建置時間是剛才，跟「頁面載入」時間只差幾分鐘</label></li>
-  <li><label><input type="checkbox" data-check="b3-first-api"> 後端 API 顯示「⚪ 未設定（本課不需要）」</label></li>
+  <li><label><input type="checkbox" data-check="b3-first-platform"> 部署平台顯示「GitHub Pages」（不是「本機」） <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b3-first-commit"> Commit 和 GitHub 上最新一筆 commit 的前 7 碼相同 <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a> <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/commits/main">commit 紀錄 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b3-first-time"> 建置時間是剛才，跟「頁面載入」時間只差幾分鐘 <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b3-first-api"> 後端 API 顯示「⚪ 未設定（本課不需要）」 <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a></label></li>
 </ul>
 <p>在本機查最新 commit：</p>
 <pre><code>git log -1 --format=%h</code></pre>
@@ -144,9 +144,9 @@ git push</code></pre>
 
 <h2>檢查點 2：自動部署成功</h2>
 <ul class="checklist">
-  <li><label><input type="checkbox" data-check="b3-auto-run"> 沒有手動按 Run workflow，push 後 Actions 自動執行了</label></li>
-  <li><label><input type="checkbox" data-check="b3-auto-version"> 右上角變成 v2，標題列變成綠色</label></li>
-  <li><label><input type="checkbox" data-check="b3-auto-commit"> Commit 變成剛才那筆 commit 的編號</label></li>
+  <li><label><input type="checkbox" data-check="b3-auto-run"> 沒有手動按 Run workflow，push 後 Actions 自動執行了 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/pages.yml">Pages 部署紀錄 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b3-auto-version"> 右上角變成 v2，標題列變成綠色 <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b3-auto-commit"> Commit 變成剛才那筆 commit 的編號 <a class="check-link" href="https://{{githubUser}}.github.io/{{repoName}}/">打開網站 ↗</a> <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/commits/main">commit 紀錄 ↗</a></label></li>
 </ul>
 
 <h3>加分練習：哪些修改會觸發部署？</h3>

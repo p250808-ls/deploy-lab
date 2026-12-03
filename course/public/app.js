@@ -210,6 +210,23 @@
       pre.appendChild(btn);
     });
 
+    // 「打開我的參數」連結
+    content.querySelectorAll(".open-params").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        toggleParams(true);
+      });
+    });
+
+    // 勾選項目的文字包成一個區塊，文字、程式碼和連結才會正常換行
+    content.querySelectorAll(".checklist label").forEach(function (label) {
+      var text = document.createElement("span");
+      Array.prototype.slice.call(label.childNodes).forEach(function (node) {
+        if (node.tagName !== "INPUT") text.appendChild(node);
+      });
+      label.appendChild(text);
+    });
+
     // 檢查點勾選
     var checks = load(KEYS.checks);
     content.querySelectorAll("input[data-check]").forEach(function (box) {

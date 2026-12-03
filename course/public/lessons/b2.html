@@ -111,9 +111,9 @@ git push</code></pre>
 
 <h2>檢查點 1：workflow 會跑了</h2>
 <ul class="checklist">
-  <li><label><input type="checkbox" data-check="b2-push-run"> push 後 Actions 自動出現一筆執行，而且是綠色勾勾</label></li>
-  <li><label><input type="checkbox" data-check="b2-log"> 在 log 裡看到 <code>"platform": "Actions 練習"</code></label></li>
-  <li><label><input type="checkbox" data-check="b2-manual"> 手動按 Run workflow 也能執行</label></li>
+  <li><label><input type="checkbox" data-check="b2-push-run"> push 後 Actions 自動出現一筆執行，而且是綠色勾勾 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b2-log"> 在 log 裡看到 <code>"platform": "Actions 練習"</code> <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b2-manual"> 手動按 Run workflow 也能執行 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/hello.yml">Hello Actions 頁面 ↗</a></label></li>
 </ul>
 
 <h2>練習 1：故意讓它失敗</h2>
@@ -159,9 +159,9 @@ git push</code></pre>
 
 <h2>檢查點 2：會用開關</h2>
 <ul class="checklist">
-  <li><label><input type="checkbox" data-check="b2-fail"> 看過失敗的執行紀錄，知道錯誤訊息在哪裡</label></li>
-  <li><label><input type="checkbox" data-check="b2-skip"> 沒有 <code>ENABLE_HELLO</code> 時顯示 skipped</label></li>
-  <li><label><input type="checkbox" data-check="b2-var"> 加了 <code>ENABLE_HELLO=true</code> 後正常執行</label></li>
+  <li><label><input type="checkbox" data-check="b2-fail"> 看過失敗的執行紀錄，知道錯誤訊息在哪裡 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b2-skip"> 沒有 <code>ENABLE_HELLO</code> 時顯示 skipped <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="b2-var"> 加了 <code>ENABLE_HELLO=true</code> 後正常執行 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">變數設定頁 ↗</a> <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
 </ul>
 
 <h2>對照：repo 裡的部署 workflow</h2>
@@ -211,5 +211,5 @@ git commit -m "清理：刪除練習用的 workflow"
 git push</code></pre>
 <p>再到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>刪除 <code>ENABLE_HELLO</code>。</p>
 <ul class="checklist">
-  <li><label><input type="checkbox" data-check="b2-cleanup"> 已刪除 <code>hello.yml</code> 和 <code>ENABLE_HELLO</code> 變數</label></li>
+  <li><label><input type="checkbox" data-check="b2-cleanup"> 已刪除 <code>hello.yml</code> 和 <code>ENABLE_HELLO</code> 變數 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/tree/main/.github/workflows">workflows 資料夾 ↗</a> <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">變數設定頁 ↗</a></label></li>
 </ul>
