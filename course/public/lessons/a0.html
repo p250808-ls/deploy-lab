@@ -1,6 +1,6 @@
 <h1>A0 帳號與工具檢查</h1>
 <div class="lesson-meta">
-  <span>⏱ 約 40 分鐘（工具都裝好的話 5 分鐘）</span>
+  <span>⏱ 約 40 分鐘（Codespaces 約 10 分鐘）</span>
   <span class="risk free">🟢 免費</span>
   <span>前置：無</span>
 </div>
@@ -8,16 +8,17 @@
 <h2>本課目標</h2>
 <ul>
   <li>準備好課程需要的三個帳號：GitHub、Google（Firebase）、AWS</li>
-  <li>在電腦上裝好 Git、Node.js、GitHub CLI、Firebase CLI、AWS CLI，並確認版本</li>
-  <li>設定好 Git 的身分，讓之後的 commit 記錄是你</li>
-  <li>知道換電腦（例如教室電腦每晚還原）時，最少要做哪些事</li>
+  <li>選擇練習環境：在自己的電腦安裝工具，或用 GitHub Codespaces 免安裝</li>
+  <li>確認 Git、Node.js、GitHub CLI、Firebase CLI、AWS CLI 都能使用</li>
+  <li>確認 Git 的身分和 GitHub 登入，讓之後可以 push</li>
 </ul>
 
 <h2>本課參數</h2>
 <div class="table-wrap"><table>
   <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
   <tbody>
-    <tr><td>GitHub 帳號</td><td>{{githubUser}}</td><td>Git 身分設定</td></tr>
+    <tr><td>GitHub 帳號</td><td>{{githubUser}}</td><td>Git 身分、repo 連結</td></tr>
+    <tr><td>Repo 名稱</td><td>{{repoName}}</td><td>Codespaces 連結</td></tr>
   </tbody>
 </table></div>
 
@@ -44,7 +45,22 @@
   <p>2025 年 7 月 15 日以前開的帳號沿用舊的「12 個月免費方案」，<strong>超出免費額度就會直接收費</strong>，A1 的費用警示一定要設。</p>
 </div>
 
-<h2>需要的工具</h2>
+<h2>選擇練習環境</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th>💻 本機安裝</th><th>☁️ Codespaces（免安裝）</th></tr></thead>
+  <tbody>
+    <tr><td>是什麼</td><td>在自己的電腦安裝所有工具</td><td>GitHub 提供的雲端開發環境，在瀏覽器裡開一個 VS Code</td></tr>
+    <tr><td>需要管理員權限</td><td>大多需要</td><td>不需要</td></tr>
+    <tr><td>換電腦</td><td>每台都要裝一次、登入一次</td><td>任何電腦打開瀏覽器就能接續，環境都一樣</td></tr>
+    <tr><td>每晚還原的教室電腦</td><td>每次上課都要重裝</td><td>不受影響</td></tr>
+    <tr><td>費用</td><td>免費</td><td>個人帳號每月有免費額度，練這門課一般夠用</td></tr>
+    <tr><td>適合</td><td>自己的電腦、想熟悉本機開發</td><td>教室或公司電腦、常換地方練習</td></tr>
+  </tbody>
+</table></div>
+<p><strong>選好後，按右上角 ⚙ 我的參數，把「練習環境」設成你的選擇</strong>，之後每個單元只會顯示那個環境的步驟。兩種可以並用，例如家裡用本機、教室用 Codespaces；這時選「兩種都顯示」。</p>
+
+<div data-env="local">
+<h2>本機安裝：需要的工具</h2>
 <div class="table-wrap"><table>
   <thead><tr><th>工具</th><th>用途</th><th>版本要求</th></tr></thead>
   <tbody>
@@ -57,7 +73,7 @@
   </tbody>
 </table></div>
 
-<h2>步驟</h2>
+<h2>本機安裝步驟</h2>
 <ol class="steps">
   <li>
     <h3>先檢查已經裝了哪些</h3>
@@ -114,14 +130,6 @@ git config --global init.defaultBranch main</code></pre>
   </li>
 </ol>
 
-<h2>檢查點</h2>
-<ul class="checklist">
-  <li><label><input type="checkbox" data-check="a0-accounts"> GitHub、Google（Firebase 控制台）、AWS 三個帳號都能登入</label></li>
-  <li><label><input type="checkbox" data-check="a0-tools"> 步驟 1 的六個指令都顯示版本號，Node.js 是 v22 以上</label></li>
-  <li><label><input type="checkbox" data-check="a0-git"> <code>git config --global --list</code> 有 user.name 和 user.email</label></li>
-  <li><label><input type="checkbox" data-check="a0-gh"> <code>gh auth status</code> 顯示已登入</label></li>
-</ul>
-
 <h2>換電腦時怎麼辦</h2>
 <p>如果你會在教室、家裡等不同電腦練習，特別是<strong>每晚會還原的教室電腦</strong>，裝好的工具和登入狀態隔天就消失了。每次換電腦時：</p>
 <ol>
@@ -137,7 +145,93 @@ git config --global init.defaultBranch main</code></pre>
   <p>這個教材網站放在網路上，填過的「我的參數」只存在當下那台電腦的瀏覽器，換電腦要重填。</p>
 </div>
 
+</div>
+
+<div data-env="codespaces">
+<h2>Codespaces 步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>確認你有自己的 repo</h3>
+    <p>Codespace 要建立在你自己的 repo 上，之後才能 push。打開 <a href="https://github.com/{{githubUser}}/{{repoName}}">你的 repo 網址</a>：</p>
+    <ul>
+      <li>看得到 <code>frontend</code>、<code>.devcontainer</code> 等資料夾：已經有了，跳到下一步</li>
+      <li>顯示 404：用匯入功能把範例程式複製一份到你的帳號</li>
+    </ul>
+    <p>匯入方式：打開 <a href="https://github.com/new/import">GitHub 的匯入頁面</a>，依下表填寫後按 <strong>Begin import</strong>，等幾分鐘完成：</p>
+    <div class="table-wrap"><table>
+      <tr><th>Your source repository details 的網址</th><td><code>https://github.com/p250808-ls/deploy-lab.git</code></td></tr>
+      <tr><th>Repository name</th><td><code>{{repoName}}</code></td></tr>
+      <tr><th>Privacy</th><td><strong>Public</strong>（B3 的 GitHub Pages 需要公開）</td></tr>
+    </table></div>
+  </li>
+
+  <li>
+    <h3>建立 Codespace</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}">你的 repo</a>，按綠色的 <strong>Code</strong> → <strong>Codespaces</strong> 分頁 → <strong>Create codespace on main</strong>。</p>
+    <p>第一次建立大約需要 3～5 分鐘：repo 裡的 <code>.devcontainer</code> 設定會自動安裝 Node.js 22、GitHub CLI、AWS CLI 和 Firebase CLI。看到瀏覽器裡出現 VS Code，而且下方終端機可以輸入指令，就完成了。</p>
+  </li>
+
+  <li>
+    <h3>認識畫面</h3>
+    <ul>
+      <li><strong>左側檔案總管</strong>：repo 的所有檔案，點兩下就能編輯，存檔用 <code>Ctrl</code> + <code>S</code>（Mac 用 <code>Cmd</code> + <code>S</code>）</li>
+      <li><strong>下方終端機</strong>：輸入指令的地方，已經在 repo 資料夾裡（<code>/workspaces/{{repoName}}</code>）。看不到的話按 <code>Ctrl</code> + <code>`</code> 打開</li>
+      <li><strong>下方「連接埠」（PORTS）分頁</strong>：在 Codespace 裡啟動的網站，要從這裡打開（B1 會用到）</li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>檢查工具</h3>
+    <p>在終端機貼上：</p>
+<pre><code>git --version
+node -v
+npm -v
+gh --version
+firebase --version
+aws --version</code></pre>
+    <p>全部都應該顯示版本號，<code>node -v</code> 是 <code>v22</code> 開頭。</p>
+  </li>
+
+  <li>
+    <h3>確認 Git 身分和 GitHub 登入</h3>
+    <p>Codespaces 會自動用你的 GitHub 帳號設定好，不需要像本機那樣手動設定。確認一下：</p>
+<pre><code>git config user.name
+git config user.email
+gh auth status</code></pre>
+    <p>前兩行會顯示你的名稱和信箱；<code>gh auth status</code> 顯示已登入即可。</p>
+    <div class="callout"><p>如果 <code>user.email</code> 顯示的是你的真實信箱，而你不想讓它出現在公開 repo 裡：到 <a href="https://github.com/settings/emails">GitHub 的 Email 設定</a>勾選 <strong>Keep my email addresses private</strong>，再建立新的 Codespace。</p></div>
+  </li>
+
+  <li>
+    <h3>用完之後、下次再用</h3>
+    <ul>
+      <li><strong>離開前先 commit 並 push</strong>（B1 會教）。Codespace 會保留檔案，但只有推上 GitHub 才是真正保存</li>
+      <li>直接關掉瀏覽器分頁就好；閒置 30 分鐘後 Codespace 會自動停止，停止時不消耗使用時數</li>
+      <li><strong>下次要接續時，打開 <a href="https://github.com/codespaces">github.com/codespaces</a>，點同一個 Codespace</strong>。不要每次都按 Create，否則會建立一堆新的</li>
+      <li>停止超過 30 天沒用的 Codespace 會被自動刪除，沒 push 的修改就沒了</li>
+    </ul>
+  </li>
+</ol>
+
+<h3>免費額度</h3>
+<p>個人帳號每月有免費的使用時數和儲存空間，用預設的 2 核心機器大約可以用 60 小時。用量可以在 <a href="https://github.com/settings/billing">GitHub 的帳單設定</a>查看。</p>
+<div class="callout warn"><p>只要你沒有在 GitHub 設定付款方式並調高 Codespaces 的付費上限，額度用完只會無法再使用，不會扣款。為了不浪費額度：<strong>不用的 Codespace 只要停止，不要開著；同一時間只留一個</strong>。</p></div>
+
+<h3>AWS 和 Firebase 在 Codespaces 怎麼登入</h3>
+<p>工具已經裝好，登入方式跟本機不太一樣，到了對應單元再說明：Firebase 在 C1，AWS 在 D 單元。現在不用做。</p>
+</div>
+
+<h2>檢查點</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="a0-accounts"> GitHub、Google（Firebase 控制台）、AWS 三個帳號都能登入</label></li>
+  <li><label><input type="checkbox" data-check="a0-env"> 已在「我的參數」選好練習環境</label></li>
+  <li><label><input type="checkbox" data-check="a0-tools"> 六個檢查指令都顯示版本號，Node.js 是 v22 以上</label></li>
+  <li><label><input type="checkbox" data-check="a0-git"> <code>git config user.name</code> 和 <code>git config user.email</code> 都有值</label></li>
+  <li><label><input type="checkbox" data-check="a0-gh"> <code>gh auth status</code> 顯示已登入</label></li>
+</ul>
+
 <h2>常見錯誤</h2>
+<div data-env="local">
 <details>
   <summary>PowerShell 顯示「因為這個系統上已停用指令碼執行，所以無法載入 …npm.ps1」</summary>
   <p>Windows 預設不允許執行 PowerShell 腳本，<code>npm</code>、<code>firebase</code> 都會被擋。執行下面這行（只影響你自己的帳號），問你是否要變更時輸入 <code>Y</code>：</p>
@@ -158,8 +252,44 @@ git config --global init.defaultBranch main</code></pre>
   <p>到 Microsoft Store 搜尋並更新 <strong>應用程式安裝程式</strong>（App Installer）。如果是不能用 Store 的教室電腦，改到各工具官網下載安裝檔：<a href="https://git-scm.com/">Git</a>、<a href="https://nodejs.org/">Node.js</a>（選 LTS）、<a href="https://cli.github.com/">GitHub CLI</a>、<a href="https://aws.amazon.com/cli/">AWS CLI</a>。</p>
 </details>
 <details>
-  <summary>winget 或安裝檔要求系統管理員權限，但我沒有</summary>
-  <p>教室電腦常見。Git、Node.js 請老師確認是否已預先安裝；Firebase 改用 <code>npx firebase-tools</code>；AWS 改用 CloudShell（見上方「換電腦時怎麼辦」）。</p>
+  <summary>安裝時要求系統管理員權限，但我沒有（Windows）</summary>
+  <p>跳出「是否允許此 App 變更您的裝置？」並要求管理員密碼，就是需要管理員權限。沒有的話，改用下面的「只裝給自己」方式，全部都不需要管理員：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>工具</th><th>不需要管理員的方式</th></tr></thead>
+    <tbody>
+      <tr><td>Git</td><td>指令加上 <code>--scope user</code>（見下方第 1 點）</td></tr>
+      <tr><td>Node.js</td><td>下載 zip 版，解壓縮後加入路徑（見下方第 2 點）</td></tr>
+      <tr><td>GitHub CLI</td><td>下載 zip 版，解壓縮後加入路徑（見下方第 3 點）</td></tr>
+      <tr><td>Firebase CLI</td><td>Node.js 裝好後照常 <code>npm install -g firebase-tools</code>，或不安裝直接用 <code>npx firebase-tools</code></td></tr>
+      <tr><td>AWS CLI</td><td>沒有免安裝版，改用 AWS 控制台的 CloudShell</td></tr>
+    </tbody>
+  </table></div>
+
+  <p><strong>1. Git：只裝給目前的使用者</strong></p>
+<pre><code>winget install --id Git.Git -e --source winget --scope user</code></pre>
+
+  <p><strong>2. Node.js：zip 版</strong></p>
+  <ol>
+    <li>到 <a href="https://nodejs.org/en/download">Node.js 下載頁</a>，選 <strong>Windows</strong>、<strong>x64</strong>、<strong>Standalone Binary (.zip)</strong>，版本選 v22 以上的 LTS</li>
+    <li>在你的使用者資料夾建立 <code>tools</code> 資料夾，把 zip 解壓縮進去，並把解出來的資料夾（例如 <code>node-v22.x.x-win-x64</code>）改名成 <code>node</code>。完成後應該有 <code>C:\Users\你的名稱\tools\node\node.exe</code></li>
+    <li>在 PowerShell 執行下面兩行，把 Node.js 和 npm 全域套件的位置加入你自己的路徑設定：
+<pre><code>$add = "$env:USERPROFILE\tools\node;$env:APPDATA\npm"
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";" + $add, "User")</code></pre>
+    </li>
+    <li>關掉 PowerShell 重開，執行 <code>node -v</code> 確認</li>
+  </ol>
+
+  <p><strong>3. GitHub CLI：zip 版</strong></p>
+  <ol>
+    <li>到 <a href="https://github.com/cli/cli/releases/latest">GitHub CLI 最新版本頁</a>，在 Assets 下載檔名是 <code>gh_版本_windows_amd64.zip</code> 的檔案</li>
+    <li>解壓縮到 <code>tools</code> 資料夾並改名成 <code>gh</code>，完成後應該有 <code>C:\Users\你的名稱\tools\gh\bin\gh.exe</code></li>
+    <li>在 PowerShell 執行：
+<pre><code>[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\tools\gh\bin", "User")</code></pre>
+    </li>
+    <li>關掉 PowerShell 重開，執行 <code>gh --version</code> 確認</li>
+  </ol>
+
+  <div class="callout warn"><p><strong>每晚還原的教室電腦：</strong>使用者資料夾也會一起還原，上面這些隔天就消失了，每次上課都要重做。這種情況建議改用 Codespaces 路線（按右上角 ⚙ 我的參數切換）。</p></div>
 </details>
 <details>
   <summary><code>node -v</code> 顯示 v18 或 v20</summary>
@@ -170,5 +300,37 @@ git config --global init.defaultBranch main</code></pre>
   <p>Node.js 是用官網安裝檔裝的，全域安裝需要管理員權限。建議改用 Homebrew 的 Node.js：先移除官網版，再 <code>brew install node</code>。或者直接用 <code>npx firebase-tools</code> 不安裝。</p>
 </details>
 
+</div>
+
+<div data-env="codespaces">
+<details>
+  <summary>GitHub 的匯入頁面打不開，或匯入失敗</summary>
+  <p>改用 Fork：打開 <a href="https://github.com/p250808-ls/deploy-lab">範例程式 repo</a>，按右上角 <strong>Fork</strong> → Repository name 填 <code>{{repoName}}</code> → <strong>Create fork</strong>。</p>
+  <p>Fork 出來的 repo 預設不會執行 Actions。到你的 repo 的 <strong>Actions</strong> 分頁，按 <strong>I understand my workflows, go ahead and enable them</strong> 開啟。</p>
+</details>
+<details>
+  <summary>建立 Codespace 時顯示建立失敗，或進入「復原模式」（recovery mode）</summary>
+  <p><code>.devcontainer</code> 設定在安裝時出錯，Codespace 改用基本環境開啟。在終端機看錯誤訊息，或按 <code>Ctrl</code> + <code>Shift</code> + <code>P</code>，輸入 <strong>Codespaces: Rebuild Container</strong> 重新建立一次。還是失敗的話，把錯誤訊息截圖回報。</p>
+</details>
+<details>
+  <summary><code>firebase</code> 或 <code>aws</code> 顯示 command not found</summary>
+  <p>Codespace 不是用 repo 裡的 <code>.devcontainer</code> 設定建立的（例如在加入這個設定之前就建立了）。按 <code>Ctrl</code> + <code>Shift</code> + <code>P</code> → <strong>Codespaces: Rebuild Container</strong>，或刪掉這個 Codespace 重新建立。</p>
+</details>
+<details>
+  <summary>顯示已經用完免費額度（usage limit），無法啟動</summary>
+  <p>到 <a href="https://github.com/codespaces">github.com/codespaces</a> 刪除不用的 Codespace（儲存空間也算額度），等下個月額度重置；這段期間改用本機安裝路線。</p>
+</details>
+<details>
+  <summary>學校網路打不開 Codespaces，或一直轉圈</summary>
+  <p>Codespaces 需要連線到 <code>*.github.dev</code> 等網址，有些學校或公司網路會擋。可以先用手機網路熱點測試；確定是網路被擋的話，請網路管理員開放，或改用本機安裝路線。</p>
+</details>
+</div>
+
 <h2>本課清理</h2>
-<p>本課沒有建立任何雲端資源，不需要清理。</p>
+<div data-env="local"><p>本課沒有建立任何雲端資源，不需要清理。</p></div>
+<div data-env="codespaces">
+  <p>Codespace 會一直用到課程結束，<strong>保留</strong>，但記得用完讓它停止。課程全部結束後，到 <a href="https://github.com/codespaces">github.com/codespaces</a> 刪除。</p>
+  <ul class="checklist">
+    <li><label><input type="checkbox" data-resource="codespace"> 我已建立：GitHub Codespace <span class="risk free">🟢 免費額度內</span></label></li>
+  </ul>
+</div>

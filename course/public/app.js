@@ -30,6 +30,11 @@
     return result;
   }
 
+  // 練習環境：local / codespaces / ""（兩種都顯示）
+  function getWorkEnv() {
+    return (load(KEYS.params).workEnv || "").trim();
+  }
+
   function paramLabel(key) {
     var p = COURSE.params.find(function (x) { return x.key === key; });
     return p ? p.label : key;
@@ -100,7 +105,7 @@
     var units = allUnits();
     var doneCount = units.filter(function (u) { return done[u.id]; }).length;
     var params = getParams();
-    var missingParams = COURSE.params.filter(function (p) { return !params[p.key]; });
+    var missingParams = COURSE.params.filter(function (p) { return p.type !== "select" && !params[p.key]; });
 
     var resRows = COURSE.resources.map(function (r) {
       return "<tr><td>" + (created[r.id] ? "🟠 已建立" : "—") + "</td><td>" + escapeHtml(r.name) +
@@ -114,6 +119,7 @@
       "<li>按右上角 <strong>⚙ 我的參數</strong> 填入你的資料，教材裡的指令和連結會自動帶入。" +
       (missingParams.length ? ' <span class="tag warn">尚未填寫：' + missingParams.map(function (p) { return escapeHtml(p.label); }).join("、") + "</span>" : ' <span class="tag ok">已填好</span>') +
       "</li>" +
+      "<li>在「我的參數」選擇<strong>練習環境</strong>：本機安裝，或用 GitHub Codespaces 免安裝（教室電腦、常換地方練習時建議用這個）。A0 有兩者的比較。</li>" +
       "<li>AWS 全課程統一使用 Region <code>ap-northeast-1</code>（東京）。</li>" +
       "<li>每課最後都有「本課清理」，不用的資源要刪掉，才不會產生費用。</li>" +
       "</ol></div>" +
@@ -165,6 +171,23 @@
 
   function enhanceLesson(unit) {
     var content = document.getElementById("content");
+
+    // 依「練習環境」只顯示對應的步驟；沒選就兩種都顯示並加上標籤
+    var env = getWorkEnv();
+    content.querySelectorAll("[data-env]").forEach(function (el) {
+      if (env && el.dataset.env !== env) {
+        el.hidden = true;
+      } else if (!env) {
+        el.classList.add("env-labeled");
+      }
+    });
+    var envBar = document.createElement("div");
+    envBar.className = "env-bar";
+    var names = { local: "本機安裝", codespaces: "Codespaces（免安裝）" };
+    envBar.innerHTML = "目前顯示：<strong>" + (env ? names[env] : "兩種環境的步驟都顯示") + "</strong>　" +
+      '<button type="button" class="link-btn">切換練習環境</button>';
+    envBar.querySelector("button").addEventListener("click", function () { toggleParams(true); });
+    if (content.querySelector("[data-env]")) content.insertBefore(envBar, content.querySelector(".lesson-meta").nextSibling);
 
     // 程式碼區塊加上「複製」按鈕
     content.querySelectorAll("pre").forEach(function (pre) {
@@ -223,6 +246,13 @@
     var form = document.getElementById("params-form");
     form.innerHTML = COURSE.params.map(function (p) {
       var value = p.readonly ? p.default : (stored[p.key] || p.default || "");
+      if (p.type === "select") {
+        return '<label class="field"><span>' + escapeHtml(p.label) + "</span>" +
+          '<select name="' + p.key + '">' + p.options.map(function (o) {
+            return '<option value="' + escapeHtml(o[0]) + '"' + (o[0] === value ? " selected" : "") + ">" + escapeHtml(o[1]) + "</option>";
+          }).join("") + "</select>" +
+          (p.hint ? '<small class="muted">' + escapeHtml(p.hint) + "</small>" : "") + "</label>";
+      }
       return '<label class="field"><span>' + escapeHtml(p.label) + (p.readonly ? "（全課程固定）" : "") + "</span>" +
         '<input name="' + p.key + '" value="' + escapeHtml(value) + '" placeholder="' + escapeHtml(p.placeholder || "") + '"' +
         (p.readonly ? " readonly" : "") + ' autocomplete="off" spellcheck="false"></label>';
@@ -241,7 +271,7 @@
   function toggleParams(show) {
     var panel = document.getElementById("params-panel");
     panel.hidden = show === undefined ? !panel.hidden : !show;
-    if (!panel.hidden) panel.querySelector("input:not([readonly])").focus();
+    if (!panel.hidden) panel.querySelector("select, input:not([readonly])").focus();
   }
 
   // ---------- 路由 ----------

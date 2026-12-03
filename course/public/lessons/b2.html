@@ -40,6 +40,7 @@
   <li>
     <h3>建立第一個 workflow</h3>
     <p>在專案裡新增檔案 <code>.github/workflows/hello.yml</code>（資料夾已經存在，裡面有其他部署用的 workflow），內容如下：</p>
+    <p data-env="codespaces">Codespaces：在左側檔案總管展開 <code>.github</code>，對 <code>workflows</code> 資料夾按右鍵 → <strong>新增檔案</strong>（New File），輸入 <code>hello.yml</code>。</p>
 <pre><code>name: Hello Actions
 
 on:
@@ -186,6 +187,17 @@ git push</code></pre>
 <details>
   <summary>加了變數還是 skipped</summary>
   <p>確認變數放在 <strong>Variables</strong> 分頁（不是 Secrets）、名稱完全一樣（大小寫也要一樣）、值是全小寫的 <code>true</code>。加完變數後要重新執行，舊的執行紀錄不會自己重跑。</p>
+</details>
+<details data-env="codespaces">
+  <summary>Codespaces push 時被拒絕：refusing to allow … to create or update workflow … without `workflows` permission</summary>
+  <p>GitHub 對修改 <code>.github/workflows</code> 裡的檔案有額外的權限要求，Codespace 預設的登入權限可能不包含這一項。最簡單的做法是改在 GitHub 網頁上建立這個檔案：</p>
+  <ol>
+    <li>在 Codespace 裡取消剛才的 commit，但保留檔案內容：<code>git reset --soft HEAD~1</code>，再把 <code>hello.yml</code> 的內容全部複製起來</li>
+    <li>刪除 Codespace 裡的 <code>hello.yml</code>（之後會從 GitHub 拿回來）</li>
+    <li>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/new/main?filename=.github/workflows/hello.yml">在 GitHub 網頁建立 hello.yml</a>，貼上內容，按 <strong>Commit changes</strong></li>
+    <li>回到 Codespace 執行 <code>git pull</code>，檔案就回來了</li>
+  </ol>
+  <p>之後要修改 workflow 檔案，也是在 GitHub 網頁上點檔案、按右上角鉛筆圖示編輯。遇到這個錯誤請回報，方便確認這個情況是否需要寫進正式步驟。</p>
 </details>
 <details>
   <summary>Actions 會不會花錢？</summary>

@@ -110,9 +110,15 @@
 <h2>練習：改一行 → push → 自動部署</h2>
 <p>這次不用手動按 Run workflow，push 改到 <code>frontend/</code> 就會自動部署。</p>
 
-<h3>1. 在本機更新並修改設定</h3>
+<h3>1. 取得最新版本並修改設定</h3>
+<div data-env="local">
 <pre><code>cd {{repoName}}
 git pull</code></pre>
+</div>
+<div data-env="codespaces">
+<p>到 <a href="https://github.com/codespaces">github.com/codespaces</a> 打開你的 Codespace，在終端機執行：</p>
+<pre><code>git pull</code></pre>
+</div>
 <p>用編輯器打開 <code>frontend/config.js</code>，改兩個地方：</p>
 <pre><code>  version: "v2",
   themeColor: "#059669",</code></pre>

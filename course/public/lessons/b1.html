@@ -2,7 +2,7 @@
 <div class="lesson-meta">
   <span>⏱ 約 30 分鐘</span>
   <span class="risk free">🟢 免費</span>
-  <span>前置：A0 工具已裝好、已 <code>gh auth login</code></span>
+  <span>前置：A0 完成</span>
 </div>
 
 <h2>本課目標</h2>
@@ -23,6 +23,7 @@
   </tbody>
 </table></div>
 
+<div data-env="local">
 <h2>先選路線</h2>
 <div class="table-wrap"><table>
   <thead><tr><th>你的情況</th><th>走哪條</th></tr></thead>
@@ -70,15 +71,40 @@ git push -u origin main</code></pre>
   </li>
 </ol>
 
-<h2>在本機執行</h2>
+</div>
+
+<div data-env="codespaces">
+<h2>打開你的 Codespace</h2>
+<p>A0 已經建立好 Codespace，裡面就是你的 repo，不需要 clone。</p>
+<ol>
+  <li>打開 <a href="https://github.com/codespaces">github.com/codespaces</a>，點你在 A0 建立的那一個（名稱旁邊會寫 <code>{{githubUser}}/{{repoName}}</code>）</li>
+  <li>下方終端機已經在 repo 資料夾裡（<code>/workspaces/{{repoName}}</code>）</li>
+  <li>先取得 GitHub 上最新的版本（你可能在別的地方改過）：</li>
+</ol>
+<pre><code>git pull</code></pre>
+</div>
+
+<h2>執行部署看板</h2>
 <p>在 <code>{{repoName}}</code> 資料夾裡執行（不需要 <code>npm install</code>，這個專案沒有任何套件）：</p>
 <pre><code>npm run dev</code></pre>
-<p>看到「部署看板伺服器已啟動」後，用瀏覽器打開 <a href="http://localhost:3000">http://localhost:3000</a>。要停止伺服器，在終端機按 <code>Ctrl</code> + <code>C</code>。</p>
+<div data-env="local">
+  <p>看到「部署看板伺服器已啟動」後，用瀏覽器打開 <a href="http://localhost:3000">http://localhost:3000</a>。</p>
+</div>
+<div data-env="codespaces">
+  <p>Codespace 是一台雲端的機器，<code>localhost:3000</code> 指的是那台機器，不是你的電腦，所以要透過 Codespaces 轉出來的網址打開：</p>
+  <ul>
+    <li>右下角跳出「您在連接埠 3000 上執行的應用程式可供使用」的通知時，按 <strong>在瀏覽器中開啟</strong>（Open in Browser）</li>
+    <li>錯過通知的話：下方切到 <strong>連接埠</strong>（PORTS）分頁，在「部署看板 (3000)」那一列，把滑鼠移到「轉送的位址」，按地球圖示</li>
+  </ul>
+  <p>網址會長得像 <code>https://一串名稱-3000.app.github.dev</code>，預設只有登入你的 GitHub 帳號才看得到。</p>
+</div>
+<p>要停止伺服器，在終端機按 <code>Ctrl</code> + <code>C</code>。</p>
+<div class="callout"><p>畫面上的部署平台顯示「本機」，意思是「沒有經過部署流程，直接執行原始碼」。在 Codespaces 裡執行也會顯示「本機」。</p></div>
 
-<h2>檢查點 1：本機跑起來了</h2>
+<h2>檢查點 1：部署看板跑起來了</h2>
 <ul class="checklist">
   <li><label><input type="checkbox" data-check="b1-github"> GitHub 的 repo 頁面看得到 <code>frontend</code>、<code>scripts</code>、<code>server-ec2</code> 等資料夾</label></li>
-  <li><label><input type="checkbox" data-check="b1-local-platform"> 本機的部署看板顯示部署平台「本機」、Commit「local」</label></li>
+  <li><label><input type="checkbox" data-check="b1-local-platform"> 部署看板顯示部署平台「本機」、Commit「local」</label></li>
   <li><label><input type="checkbox" data-check="b1-local-api"> 後端 API 顯示「⚪ 未設定（本課不需要）」</label></li>
 </ul>
 
@@ -86,7 +112,7 @@ git push -u origin main</code></pre>
 <ol class="steps">
   <li>
     <h3>修改檔案</h3>
-    <p>用編輯器打開 <code>README.md</code>，在最後加一行，例如：</p>
+    <p>用編輯器打開 <code>README.md</code>（Codespaces 在左側檔案總管點兩下），在最後加一行並存檔，例如：</p>
 <pre><code>- 我的練習紀錄：B1 完成</code></pre>
   </li>
   <li>
@@ -107,12 +133,15 @@ git push</code></pre>
   </li>
 </ol>
 
+<div data-env="codespaces" class="callout"><p>Codespaces 左側也有「原始檔控制」（Source Control）圖示，可以用按鈕完成 add、commit、push。這門課統一用指令，因為部署時 GitHub Actions 也是執行同樣的指令；熟悉之後兩種都可以用。</p></div>
+
 <h2>檢查點 2：push 成功</h2>
 <ul class="checklist">
   <li><label><input type="checkbox" data-check="b1-push"> GitHub 的 commit 紀錄出現剛才的 commit</label></li>
   <li><label><input type="checkbox" data-check="b1-clean"> 本機執行 <code>git status</code> 顯示 <code>nothing to commit, working tree clean</code></label></li>
 </ul>
 
+<div data-env="local">
 <h2>在不同電腦之間接續練習</h2>
 <div class="table-wrap"><table>
   <thead><tr><th>時機</th><th>指令</th></tr></thead>
@@ -124,8 +153,23 @@ git push</code></pre>
 </table></div>
 <div class="callout"><p>養成習慣：<strong>開始先 pull，結束必 push</strong>。忘了 pull 就直接改，push 時會被拒絕（見下方常見錯誤）；忘了 push 就離開，下一台電腦就拿不到你的修改。</p></div>
 
+</div>
+
+<div data-env="codespaces">
+<h2>在不同電腦之間接續練習</h2>
+<p>Codespaces 在任何電腦打開都是同一個環境，不需要 clone。只要記得：</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>時機</th><th>做什麼</th></tr></thead>
+  <tbody>
+    <tr><td>開始練習</td><td>到 <a href="https://github.com/codespaces">github.com/codespaces</a> 打開<strong>同一個</strong> Codespace，執行 <code>git pull</code></td></tr>
+    <tr><td>離開前</td><td><code>git add .</code> → <code>git commit -m "說明"</code> → <code>git push</code></td></tr>
+  </tbody>
+</table></div>
+<div class="callout"><p>為什麼 Codespaces 也要 pull、push？Codespace 停止超過 30 天沒用會被自動刪除，沒推上 GitHub 的修改就跟著消失；你也可能在本機或 GitHub 網頁上改過檔案，pull 才能拿到最新版。</p></div>
+</div>
+
 <h2>常見錯誤</h2>
-<details>
+<details data-env="local">
   <summary>push 時要求輸入帳號密碼，或顯示 Support for password authentication was removed</summary>
   <p>GitHub 不接受用密碼 push。執行 <code>gh auth login</code>（A0 步驟 4），問「Authenticate Git with your GitHub credentials?」時選 Yes，再 push 一次。</p>
 </details>
@@ -136,16 +180,16 @@ git push</code></pre>
 git push</code></pre>
   <p>如果 <code>git pull</code> 開了一個編輯器要你寫合併訊息，直接存檔關閉即可（VS Code 關閉分頁；vim 輸入 <code>:wq</code> 按 Enter）。</p>
 </details>
-<details>
+<details data-env="local">
   <summary>路線 B 第一次 push 被拒絕</summary>
   <p>建立 repo 時勾了 README 或其他檔案。最簡單的做法：到 repo 的 Settings 最下方刪除這個 repo，重新建立一個「空的」，再執行一次 <code>git push -u origin main</code>。</p>
 </details>
-<details>
+<details data-env="local">
   <summary><code>git remote add</code> 顯示 remote origin already exists</summary>
   <p>已經設定過了。用 <code>git remote -v</code> 確認網址正確；網址打錯的話用：</p>
 <pre><code>git remote set-url origin https://github.com/{{githubUser}}/{{repoName}}.git</code></pre>
 </details>
-<details>
+<details data-env="local">
   <summary><code>git clone</code> 顯示 destination path already exists</summary>
   <p>這個資料夾已經有同名的專案了，不用再 clone，直接 <code>cd {{repoName}}</code> 再 <code>git pull</code>。</p>
 </details>
@@ -155,13 +199,22 @@ git push</code></pre>
 <pre><code># Windows PowerShell
 $env:PORT=3001; npm run dev
 
-# Mac
+# Mac、Codespaces
 PORT=3001 npm run dev</code></pre>
-  <p>然後打開 http://localhost:3001 。</p>
+  <p>然後打開 http://localhost:3001 （Codespaces 到「連接埠」分頁打開 3001）。</p>
 </details>
 <details>
   <summary><code>npm run dev</code> 顯示 Missing script 或 Could not read package.json</summary>
   <p>你不在專案資料夾裡。用 <code>cd</code> 移到 <code>{{repoName}}</code> 資料夾（裡面要有 <code>package.json</code>）再執行。</p>
+</details>
+
+<details data-env="codespaces">
+  <summary>Codespaces 打開轉送網址，顯示 502 或一直載入</summary>
+  <p>伺服器沒有在執行。回到終端機確認 <code>npm run dev</code> 還在跑、而且顯示「部署看板伺服器已啟動」；按過 <code>Ctrl</code> + <code>C</code> 的話要重新執行。</p>
+</details>
+<details data-env="codespaces">
+  <summary>Codespaces 的 <code>git push</code> 顯示 Permission denied 或 403</summary>
+  <p>這個 Codespace 不是建立在你自己的 repo 上（例如直接在範例程式 repo 上建立的）。用 <code>git remote -v</code> 確認網址是 <code>github.com/{{githubUser}}/{{repoName}}</code>；不是的話，照 A0 的 Codespaces 步驟 1、2，在你自己的 repo 重新建立 Codespace。</p>
 </details>
 
 <h2>本課清理</h2>

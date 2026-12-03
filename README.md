@@ -13,6 +13,12 @@ npm run dev
 
 打開 http://localhost:3000 ，部署平台會顯示「本機」，commit 顯示「local」。
 
+### 用 GitHub Codespaces（免安裝）
+
+在 repo 頁面按 **Code** → **Codespaces** → **Create codespace on main**。
+`.devcontainer/devcontainer.json` 會自動安裝 Node.js 22、GitHub CLI、AWS CLI、Firebase CLI，
+AWS Region 預設為 `ap-northeast-1`。在 Codespace 裡執行 `npm run dev` 後，從「連接埠」分頁打開 3000。
+
 ## 檔案說明
 
 | 路徑 | 內容 | 練習時要改嗎 |

@@ -86,6 +86,8 @@ pre .param.missing { background: rgba(248, 113, 113, 0.3); color: #fecaca; }
 .field { display: block; margin: 14px 0; }
 .field span { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 4px; }
 .field input { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; font-family: ui-monospace, Consolas, monospace; }
+.field select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; background: #fff; }
+.field small { display: block; margin-top: 4px; }
 .field input[readonly] { background: #f3f4f6; color: var(--muted); }
 
 /* ---- 程式碼 ---- */
@@ -155,3 +157,14 @@ details summary { cursor: pointer; font-weight: 600; }
   body.menu-open .sidebar { transform: none; }
   .content { padding: 16px 16px 60px; }
 }
+
+/* ---- 練習環境 ---- */
+.env-bar { margin: 0 0 16px; padding: 8px 14px; border-radius: 8px; background: #f5f3ff; font-size: 0.9rem; }
+.link-btn { border: none; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+.env-labeled { border: 1px dashed #c4b5fd; border-radius: 10px; padding: 4px 16px 8px; margin: 14px 0; position: relative; }
+.env-labeled::before {
+  display: inline-block; margin-top: 8px;
+  font-size: 0.8rem; font-weight: 700; padding: 1px 10px; border-radius: 999px;
+}
+.env-labeled[data-env="local"]::before { content: "💻 本機安裝"; background: #e0f2fe; color: #075985; }
+.env-labeled[data-env="codespaces"]::before { content: "☁️ Codespaces"; background: #ede9fe; color: #5b21b6; }

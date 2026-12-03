@@ -1,6 +1,11 @@
 // 課程單元、參數、資源的設定。新增單元時：在 UNITS 加一筆、把 ready 設為 true，並新增 lessons/<id>.html
 window.COURSE = {
   params: [
+    { key: "workEnv", label: "練習環境", type: "select", options: [
+      ["", "兩種都顯示"],
+      ["local", "本機安裝（自己的電腦）"],
+      ["codespaces", "Codespaces（免安裝，任何電腦都能用）"]
+    ], hint: "選好後，各單元只顯示這個環境的步驟。" },
     { key: "githubUser", label: "GitHub 帳號", placeholder: "例如 octocat" },
     { key: "repoName", label: "Repo 名稱", placeholder: "deploy-lab", default: "deploy-lab" },
     { key: "awsRegion", label: "AWS Region", default: "ap-northeast-1", readonly: true }
@@ -37,6 +42,8 @@ window.COURSE = {
 
   // 會產生的資源：課程中勾選「已建立」，E1 依這份清單提醒要刪什麼
   resources: [
+    { id: "codespace", unit: "a0", name: "GitHub Codespace", risk: "free",
+      cleanup: "免費額度內。用完讓它停止；課程結束後到 github.com/codespaces 刪除。" },
     { id: "aws-budgets", unit: "a1", name: "AWS 預算 2 個", risk: "free",
       cleanup: "免費，保留到不再使用這個 AWS 帳號為止。" },
     { id: "github-repo", unit: "b1", name: "GitHub repo", risk: "free",
