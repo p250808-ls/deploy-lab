@@ -59,9 +59,13 @@
         a.title = "請先在「我的參數」填寫：" + missing.join("、");
       } else {
         a.setAttribute("href", href);
-        a.target = "_blank";
-        a.rel = "noopener";
       }
+    });
+
+    // 外部連結（http、https 開頭）一律另開新分頁，教材頁面不會被換掉
+    tpl.content.querySelectorAll("a[href^='http']").forEach(function (a) {
+      a.target = "_blank";
+      a.rel = "noopener";
     });
 
     return tpl.innerHTML.replace(/\{\{(\w+)\}\}/g, function (m, key) {
