@@ -54,10 +54,20 @@
 
     tpl.content.querySelectorAll("a[href*='{{']").forEach(function (a) {
       var missing = [];
-      var href = a.getAttribute("href").replace(/\{\{(\w+)\}\}/g, function (m, key) {
-        if (!params[key]) missing.push(paramLabel(key));
-        return encodeURIComponent(params[key] || "");
-      });
+      var raw = a.getAttribute("href");
+      var whole = raw.match(/^\{\{(\w+)\}\}$/);
+      var href;
+      if (whole) {
+        // 整個網址就是一個參數（例如 Lambda Function URL）：不編碼，但只接受 https 網址
+        var value = params[whole[1]] || "";
+        if (!/^https:\/\/[^\s"'<>]+$/.test(value)) missing.push(paramLabel(whole[1]) + "（要是 https:// 開頭的網址）");
+        href = value;
+      } else {
+        href = raw.replace(/\{\{(\w+)\}\}/g, function (m, key) {
+          if (!params[key]) missing.push(paramLabel(key));
+          return encodeURIComponent(params[key] || "");
+        });
+      }
       if (missing.length) {
         a.removeAttribute("href");
         a.classList.add("link-disabled");

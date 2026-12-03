@@ -1,0 +1,216 @@
+<h1>D2 CloudFront：HTTPS、快取與私有 bucket</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 50 分鐘</span>
+  <span class="risk maybe">🟡 可能計費（練習用量在永久免費額度內）</span>
+  <span>前置：D1 完成</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>在 S3 前面加上 CloudFront，讓網站有 HTTPS，並透過全球節點加速</li>
+  <li>用 OAC（來源存取控制）讓 bucket <strong>改回私有</strong>，只有 CloudFront 讀得到</li>
+  <li>親眼看到「明明部署了，畫面卻沒變」的 CDN 快取問題，並學會用「失效」（Invalidation）解決</li>
+</ul>
+
+<h2>本課參數</h2>
+<p>步驟 1 和步驟 2 完成後，分別把帳戶 ID、CloudFront 的發布 ID 和網域填進 <strong>⚙ 我的參數</strong>。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>S3 bucket 名稱</td><td>{{s3Bucket}}</td><td>來源、權限政策</td></tr>
+    <tr><td>AWS 帳戶 ID</td><td>{{awsAccountId}}</td><td>權限政策</td></tr>
+    <tr><td>CloudFront 發布 ID</td><td>{{cloudfrontDistId}}</td><td>權限政策、清除快取指令</td></tr>
+    <tr><td>CloudFront 網域</td><td>{{cloudfrontDomain}}</td><td>網站網址</td></tr>
+    <tr><td>網站網址（自動算出）</td><td>https://{{cloudfrontDomain}}/</td><td>部署完成後打開</td></tr>
+  </tbody>
+</table></div>
+
+<h2>CloudFront 在做什麼</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th>D1：只有 S3</th><th>D2：S3 + CloudFront</th></tr></thead>
+  <tbody>
+    <tr><td>網址</td><td><code>http://…s3-website…</code></td><td><code>https://…cloudfront.net</code></td></tr>
+    <tr><td>加密</td><td>沒有</td><td>有（HTTPS）</td></tr>
+    <tr><td>bucket</td><td>必須公開</td><td>私有，只有 CloudFront 能讀</td></tr>
+    <tr><td>使用者連到</td><td>東京的 S3</td><td>離使用者最近的 CloudFront 節點，節點上沒有才回東京拿</td></tr>
+    <tr><td>更新後</td><td>馬上生效</td><td>節點上的舊檔案要過期或「失效」後才更新</td></tr>
+  </tbody>
+</table></div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>查詢帳戶 ID</h3>
+    <p>在 CloudShell 執行，把 <code>Account</code> 的 12 位數字填進 ⚙ 我的參數：</p>
+<pre><code>aws sts get-caller-identity --query Account --output text</code></pre>
+  </li>
+
+  <li>
+    <h3>建立 CloudFront 發布 <span class="risk maybe">🟡 免費額度內</span></h3>
+    <p>打開 <a href="https://console.aws.amazon.com/cloudfront/v4/home#/distributions">CloudFront 主控台</a>，按 <strong>建立分佈</strong>（Create distribution）。CloudFront 是全球服務，不用切換 Region。</p>
+    <p>AWS 的建立畫面有新舊兩種版本，依你看到的畫面操作：</p>
+    <h4>新版（分步驟的精靈）</h4>
+    <ol>
+      <li><strong>選擇方案</strong>：選 <strong>隨用隨付</strong>（Pay as you go）。CloudFront 本身有每月永久免費額度，練習的用量完全在範圍內，而且之後刪除最單純</li>
+      <li><strong>名稱</strong>：<code>deploy-lab</code>；類型選單一網站或應用程式（Single website or app）</li>
+      <li><strong>來源</strong>：來源類型選 <strong>Amazon S3</strong>，按瀏覽（Browse S3）選擇 <code>{{s3Bucket}}</code></li>
+      <li>勾選 <strong>允許 CloudFront 存取私有 S3 儲存貯體</strong>（Allow private S3 bucket access to CloudFront），這會自動建立 OAC 並更新 bucket 政策</li>
+      <li>快取設定維持建議值</li>
+      <li><strong>安全性保護</strong>（WAF）：選 <strong>不啟用</strong>（Do not enable security protections）。WAF 會另外收費</li>
+      <li>檢查後按 <strong>建立分佈</strong></li>
+    </ol>
+    <h4>舊版（一整頁的表單）</h4>
+    <ol>
+      <li><strong>Origin domain</strong>：從下拉選單選 <code>{{s3Bucket}}.s3.{{awsRegion}}.amazonaws.com</code>。<strong>不要選</strong>帶有 <code>s3-website</code> 的網址</li>
+      <li><strong>Origin access</strong>：選 <strong>Origin access control settings (recommended)</strong> → <strong>Create new OAC</strong> → 直接按 Create</li>
+      <li><strong>Web Application Firewall (WAF)</strong>：選 <strong>Do not enable security protections</strong></li>
+      <li><strong>Default root object</strong>：填 <code>index.html</code></li>
+      <li>如果有 <strong>Tags</strong>，加上 <code>project</code> = <code>deploy-lab</code></li>
+      <li>按 <strong>Create distribution</strong></li>
+    </ol>
+    <p>建立後，在發布的詳細資料頁面記下兩個值，填進 ⚙ 我的參數：</p>
+    <ul>
+      <li><strong>ID</strong>（或 Distribution ID）：例如 <code>E1ABCDEF2GHIJ</code></li>
+      <li><strong>分佈網域名稱</strong>（Distribution domain name）：例如 <code>d1234abcd.cloudfront.net</code></li>
+    </ul>
+    <p>狀態會顯示「部署中」（Deploying），大約 5 分鐘後才會完成。可以先做下一步。</p>
+  </li>
+
+  <li>
+    <h3>確認預設根物件和標籤</h3>
+    <ul>
+      <li>打開 <a href="https://console.aws.amazon.com/cloudfront/v4/home#/distributions/{{cloudfrontDistId}}">發布的詳細資料</a>，在「一般」分頁的設定區塊確認 <strong>預設根物件</strong>是 <code>index.html</code>；不是的話按編輯填上。沒設定的話，打開網址會顯示 AccessDenied</li>
+      <li>在「標籤」分頁確認有 <code>project</code> = <code>deploy-lab</code>，沒有就新增</li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>把 bucket 改回私有</h3>
+    <p>現在 CloudFront 會用自己的身分讀 bucket，不需要再對全世界公開。打開 <a href="https://s3.console.aws.amazon.com/s3/buckets/{{s3Bucket}}?region={{awsRegion}}&amp;tab=permissions">bucket 的「許可」分頁</a>：</p>
+    <ol>
+      <li><strong>儲存貯體政策</strong>：按編輯，把內容<strong>整個換成</strong>下面這段（只允許你的 CloudFront 發布讀取，刪掉 D1 的公開讀取），儲存：
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowCloudFrontOnly",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudfront.amazonaws.com" },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::{{s3Bucket}}/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::{{awsAccountId}}:distribution/{{cloudfrontDistId}}"
+        }
+      }
+    }
+  ]
+}</code></pre>
+      </li>
+      <li><strong>封鎖公開存取</strong>：按編輯，勾選 <strong>封鎖所有公開存取</strong>，儲存並輸入確認文字</li>
+      <li>到 <a href="https://s3.console.aws.amazon.com/s3/buckets/{{s3Bucket}}?region={{awsRegion}}&amp;tab=properties">「屬性」分頁</a>，把 <strong>靜態網站託管</strong>改成 <strong>停用</strong>。CloudFront 直接讀檔案，不需要這個功能</li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>用新的平台名稱重新建置並上傳</h3>
+    <p>在 CloudShell：</p>
+<pre><code>cd ~/{{repoName}}
+git pull
+DEPLOY_PLATFORM="S3 + CloudFront" npm run build
+aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
+    <p>要在第一次打開 CloudFront 網址<strong>之前</strong>做這步，否則 CloudFront 會先記住舊的內容（原因見下面的快取練習）。</p>
+  </li>
+
+  <li>
+    <h3>打開網站</h3>
+    <p>等發布狀態從「部署中」變成顯示上次修改時間後，打開：<a href="https://{{cloudfrontDomain}}/">https://{{cloudfrontDomain}}/</a></p>
+  </li>
+</ol>
+
+<h2>檢查點 1：HTTPS + 私有 bucket</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d2-https"> 網址是 https://，瀏覽器顯示鎖頭圖示 <a class="check-link" href="https://{{cloudfrontDomain}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d2-platform"> 部署平台顯示「S3 + CloudFront」</label></li>
+  <li><label><input type="checkbox" data-check="d2-private"> D1 的 S3 網址已經打不開（顯示錯誤或 403），代表 bucket 不再公開 <a class="check-link" href="http://{{s3Bucket}}.s3-website-{{awsRegion}}.amazonaws.com">打開舊網址 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d2-block"> bucket 的「封鎖所有公開存取」是開啟的 <a class="check-link" href="https://s3.console.aws.amazon.com/s3/buckets/{{s3Bucket}}?region={{awsRegion}}&amp;tab=permissions">許可分頁 ↗</a></label></li>
+</ul>
+
+<h2>練習：故意撞上 CDN 快取</h2>
+<p>這是這一課最重要的練習。</p>
+<ol class="steps">
+  <li>
+    <h3>改版本並部署</h3>
+    <p>在本機或 Codespace 把 <code>frontend/config.js</code> 改成下一版、換個顏色（例如 <code>#0891b2</code> 青色），commit 並 push。再到 CloudShell：</p>
+<pre><code>cd ~/{{repoName}}
+git pull
+DEPLOY_PLATFORM="S3 + CloudFront" npm run build
+aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
+  </li>
+  <li>
+    <h3>打開網站，看到的還是舊版</h3>
+    <p>打開 <a href="https://{{cloudfrontDomain}}/">https://{{cloudfrontDomain}}/</a>，<strong>強制重新整理也一樣</strong>：版本號、顏色、建置時間都還是舊的。</p>
+    <div class="callout">
+      <p><strong>為什麼？</strong>CloudFront 的節點第一次被要求某個檔案時，會從 S3 拿一份存起來，之後預設<strong>最多 24 小時</strong>都直接給這份存著的，不會回 S3 檢查有沒有更新。</p>
+      <p>強制重新整理只會略過<strong>瀏覽器</strong>的快取，管不到 CloudFront 節點上的快取。所以連「建置時間」都是舊的，這就是跟 B3 的瀏覽器快取不同的地方。</p>
+    </div>
+  </li>
+  <li>
+    <h3>建立失效（Invalidation）</h3>
+    <p>告訴 CloudFront「這些檔案過期了，下次請回 S3 拿新的」：</p>
+<pre><code>aws cloudfront create-invalidation --distribution-id {{cloudfrontDistId}} --paths "/*"</code></pre>
+    <p><code>"/*"</code> 代表全部檔案。每月前 1,000 個路徑免費，<code>/*</code> 只算 1 個。大約 1 分鐘後完成，可以在主控台的「失效」分頁看進度。</p>
+  </li>
+  <li>
+    <h3>再重新整理</h3>
+    <p>這次就會看到新版本、新顏色。</p>
+  </li>
+</ol>
+<p>以後每次更新 CloudFront 網站，部署流程就是：<strong>建置 → 上傳 S3 → 建立失效</strong>。D5 會把這三步都寫進 GitHub Actions；repo 裡的 <code>aws-s3.yml</code> 已經包含失效的步驟。</p>
+
+<h2>檢查點 2：會處理 CDN 快取</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d2-stale"> 上傳後看到的還是舊版，連建置時間都是舊的</label></li>
+  <li><label><input type="checkbox" data-check="d2-invalidate"> 建立失效後看到新版 <a class="check-link" href="https://console.aws.amazon.com/cloudfront/v4/home#/distributions/{{cloudfrontDistId}}/invalidations">失效分頁 ↗</a></label></li>
+</ul>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>CloudFront 網址顯示 AccessDenied（XML 格式的錯誤）</summary>
+  <ul>
+    <li><strong>只有首頁</strong>這樣：預設根物件沒設成 <code>index.html</code>（步驟 3）</li>
+    <li><strong>全部檔案</strong>都這樣：bucket 政策不對。確認 <code>AWS:SourceArn</code> 裡的帳戶 ID 和發布 ID 都正確，而且來源有設定 OAC</li>
+    <li>來源選成了 <code>s3-website</code> 的網址：OAC 不支援網站端點，要編輯來源改成 <code>{{s3Bucket}}.s3.{{awsRegion}}.amazonaws.com</code></li>
+  </ul>
+</details>
+<details>
+  <summary>CloudFront 網址打不開，或顯示找不到網站</summary>
+  <p>發布還在「部署中」，等 5～10 分鐘。也確認網址是 <code>https://{{cloudfrontDomain}}/</code>，網域是 <code>d</code> 開頭、<code>.cloudfront.net</code> 結尾。</p>
+</details>
+<details>
+  <summary>CloudFront 網站一直顯示部署平台「S3」</summary>
+  <p>第一次打開時，CloudFront 已經記住了 D1 的版本。照「練習」的步驟 3 建立失效即可。</p>
+</details>
+<details>
+  <summary>建立失效時顯示 NoSuchDistribution</summary>
+  <p>發布 ID 打錯了。ID 是 <code>E</code> 開頭的一串大寫英數字，不是網域名稱。</p>
+</details>
+<details>
+  <summary>建立畫面要我選方案（Free、Pro、Business…）</summary>
+  <p>這門課選 <strong>隨用隨付</strong>（Pay as you go）。固定費率方案適合長期經營的網站，練習用不到，而且刪除時可能需要先取消方案。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>D3、D5 會繼續使用，<strong>先保留</strong>。CloudFront 每月有永久免費額度（大量的流量和請求），練習用量不會超過。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="cloudfront-dist"> 我已建立：CloudFront 發布（含 OAC） <span class="risk maybe">🟡 免費額度內</span></label></li>
+</ul>
+<details>
+  <summary>不再需要時怎麼刪</summary>
+  <ol>
+    <li>在 <a href="https://console.aws.amazon.com/cloudfront/v4/home#/distributions">CloudFront 主控台</a>勾選發布，按 <strong>停用</strong>（Disable）</li>
+    <li>等狀態更新完成（5～15 分鐘），再按 <strong>刪除</strong>（Delete）。CloudFront 規定要先停用才能刪除</li>
+    <li>左側選單 <strong>安全性</strong> → <strong>來源存取</strong>（Origin access），刪除剛才建立的 OAC</li>
+    <li>S3 bucket 照 D1 的方式清空並刪除</li>
+  </ol>
+</details>

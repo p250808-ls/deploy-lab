@@ -1,0 +1,177 @@
+<h1>D3 Lambda + Function URL 後端 API</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 40 分鐘</span>
+  <span class="risk maybe">🟡 可能計費（練習用量在永久免費額度內）</span>
+  <span>前置：D2 完成</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>認識 Lambda：不用管理伺服器，有請求時才執行的程式</li>
+  <li>建立 Lambda 函式，並用 Function URL 給它一個公開網址</li>
+  <li>讓 CloudFront 上的部署看板呼叫這個 API，理解「跨網域」（CORS）是怎麼回事</li>
+  <li>練習分開更新後端和前端</li>
+</ul>
+
+<h2>本課參數</h2>
+<p>步驟 2 建立函式後，把 Function URL 填進 <strong>⚙ 我的參數</strong>。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>Lambda Function URL</td><td>{{lambdaUrl}}</td><td>前端的 <code>apiUrl</code>、測試</td></tr>
+    <tr><td>函式名稱</td><td><code>deploy-lab-api</code></td><td>建立、更新、清理</td></tr>
+    <tr><td>CloudFront 網址</td><td>https://{{cloudfrontDomain}}/</td><td>確認前端連上 API</td></tr>
+  </tbody>
+</table></div>
+
+<h2>先搞懂：Lambda 和 C3 的 Firebase Functions 有什麼不同</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th>C3 Firebase Functions</th><th>D3 Lambda + Function URL</th></tr></thead>
+  <tbody>
+    <tr><td>網址</td><td>透過 Hosting 轉送，跟網站同一個網址</td><td>Lambda 自己的網址，跟網站<strong>不同網址</strong></td></tr>
+    <tr><td>跨網域（CORS）</td><td>不會遇到</td><td>會遇到，程式要回傳允許的標頭</td></tr>
+    <tr><td>部署方式</td><td>Firebase CLI</td><td>這課用主控台直接貼程式碼；D5 改用 GitHub Actions</td></tr>
+  </tbody>
+</table></div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>確認 Region 是東京</h3>
+    <p>打開 <a href="https://ap-northeast-1.console.aws.amazon.com/lambda/home?region=ap-northeast-1#/functions">Lambda 主控台（東京）</a>，確認右上角是 <strong>亞太區域（東京）</strong>。</p>
+  </li>
+
+  <li>
+    <h3>建立函式 <span class="risk maybe">🟡 免費額度內</span></h3>
+    <ol>
+      <li>按 <strong>建立函數</strong>（Create function），選 <strong>從頭開始撰寫</strong>（Author from scratch）</li>
+      <li><strong>函數名稱</strong>：<code>deploy-lab-api</code></li>
+      <li><strong>執行時間</strong>（Runtime）：<strong>Node.js 22.x</strong></li>
+      <li><strong>架構</strong>：維持預設</li>
+      <li><strong>許可</strong>：維持預設「建立具備基本 Lambda 許可的新角色」，Lambda 會建立一個只能寫日誌的角色</li>
+      <li>展開 <strong>其他組態</strong>（Additional configurations）：
+        <ul>
+          <li>勾選 <strong>啟用函數 URL</strong>（Enable function URL）</li>
+          <li><strong>驗證類型</strong>：選 <strong>NONE</strong>（任何人都能呼叫，部署看板才連得到）</li>
+          <li><strong>不要勾選</strong>「設定跨來源資源共用（CORS）」：我們的程式會自己處理 CORS，兩邊都設定會互相衝突</li>
+          <li>如果有 <strong>標籤</strong>欄位，加上 <code>project</code> = <code>deploy-lab</code></li>
+        </ul>
+      </li>
+      <li>按 <strong>建立函數</strong></li>
+    </ol>
+    <p>建立完成後，在函式頁面上方的「函數概觀」右側會看到 <strong>函數 URL</strong>（例如 <code>https://abc123….lambda-url.ap-northeast-1.on.aws/</code>），<strong>複製下來填進 ⚙ 我的參數</strong>。</p>
+  </li>
+
+  <li>
+    <h3>貼上程式碼並部署</h3>
+    <ol>
+      <li>在函式頁面下方的 <strong>程式碼</strong>分頁，左側檔案清單點開 <code>index.mjs</code></li>
+      <li>刪掉裡面的範例程式，把 repo 裡 <a href="https://github.com/{{githubUser}}/{{repoName}}/blob/main/api-lambda/index.mjs"><code>api-lambda/index.mjs</code></a> 的內容整個貼上（GitHub 檔案頁面右上角有複製按鈕）</li>
+      <li>按左側的 <strong>Deploy</strong>（部署）。看到「已成功更新函數」就完成了</li>
+    </ol>
+    <p>程式最上面的 <code>API_VERSION</code>、<code>API_MESSAGE</code> 就是之後練習要改的地方。</p>
+  </li>
+
+  <li>
+    <h3>直接打開 Function URL</h3>
+    <p><a href="{{lambdaUrl}}">{{lambdaUrl}}</a></p>
+    <p>應該看到一段 JSON，<code>platform</code> 是 <code>AWS Lambda</code>。這代表 API 本身已經正常運作。</p>
+  </li>
+
+  <li>
+    <h3>讓前端呼叫 Lambda</h3>
+    <p>在本機或 Codespace 打開 <code>frontend/config.js</code>，把 <code>apiUrl</code> 改成你的 Function URL：</p>
+<pre><code>  apiUrl: "{{lambdaUrl}}"</code></pre>
+<pre><code>git add frontend/config.js
+git commit -m "練習：D3 前端呼叫 Lambda API"
+git push</code></pre>
+    <p>再到 CloudShell 建置、上傳、清除 CloudFront 快取：</p>
+<pre><code>cd ~/{{repoName}}
+git pull
+DEPLOY_PLATFORM="S3 + CloudFront" npm run build
+aws s3 sync dist s3://{{s3Bucket}} --delete
+aws cloudfront create-invalidation --distribution-id {{cloudfrontDistId}} --paths "/*"</code></pre>
+  </li>
+
+  <li>
+    <h3>打開網站</h3>
+    <p>等 1 分鐘讓失效完成，打開 <a href="https://{{cloudfrontDomain}}/">https://{{cloudfrontDomain}}/</a>。</p>
+  </li>
+</ol>
+
+<h2>檢查點 1：前端連上 Lambda</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d3-url"> 直接打開 Function URL 看得到 JSON，<code>platform</code> 是 <code>AWS Lambda</code> <a class="check-link" href="{{lambdaUrl}}">打開 API ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d3-ok"> 部署看板的後端 API 顯示「🟢 已連線」、訊息「Hello from Lambda」 <a class="check-link" href="https://{{cloudfrontDomain}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d3-tag"> Lambda 函式有 <code>project=deploy-lab</code> 標籤 <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/lambda/home?region=ap-northeast-1#/functions/deploy-lab-api?tab=configure">函式設定 ↗</a></label></li>
+</ul>
+<div class="callout">
+  <p><strong>其他網站也連上了 Lambda。</strong>因為 <code>config.js</code> 已經 push，GitHub Pages（以及 C2 的 Firebase，如果自動部署還開著）也會更新，它們的後端 API 也會顯示 🟢、訊息「Hello from Lambda」。</p>
+  <p>這三個網站的網址都跟 Lambda 不同，瀏覽器預設會擋下這種跨網域的請求。能成功是因為 Lambda 的回應帶了 <code>Access-Control-Allow-Origin: *</code>，告訴瀏覽器「任何網站都可以讀我的回應」。這就是 CORS。</p>
+</div>
+
+<h2>練習 1：前後端版本不一致</h2>
+<p>如果看板顯示黃色警告（例如「前端是 v6，API 是 v1」），用這個方法只更新後端：</p>
+<ol>
+  <li>在 Lambda 主控台的程式碼編輯器，把 <code>API_VERSION</code> 改成跟前端相同，<code>API_MESSAGE</code> 也改一下</li>
+  <li>按 <strong>Deploy</strong></li>
+  <li>重新整理網站。API 的回應設定了不快取，CloudFront 也不會快取它（它在另一個網址），所以<strong>不需要建立失效</strong></li>
+</ol>
+<p>也把同樣的修改寫回 repo 的 <code>api-lambda/index.mjs</code>，commit 並 push，讓 GitHub 上的程式碼跟 Lambda 上的一致。D5 之後就改成 push 自動更新 Lambda。</p>
+
+<h2>練習 2（選做）：親眼看到 CORS 錯誤</h2>
+<ol>
+  <li>在 Lambda 程式碼編輯器，把 <code>"Access-Control-Allow-Origin": "*",</code> 這一行前面加上 <code>//</code> 變成註解，按 <strong>Deploy</strong></li>
+  <li>重新整理網站：後端 API 變成 🔴「連不上…可能被 CORS 擋下」</li>
+  <li>按 <code>F12</code> 打開開發人員工具的 Console，會看到紅字 <code>…has been blocked by CORS policy…</code></li>
+  <li>直接打開 Function URL，JSON 卻還是看得到：CORS 只限制「網頁裡的程式」讀取別的網站，不影響直接打開</li>
+  <li><strong>練習完把 <code>//</code> 拿掉，再 Deploy 一次</strong></li>
+</ol>
+
+<h2>檢查點 2</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d3-match"> 黃色警告消失，API 訊息是你改的新內容 <a class="check-link" href="https://{{cloudfrontDomain}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d3-repo"> repo 的 <code>api-lambda/index.mjs</code> 已同步修改並 push <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/blob/main/api-lambda/index.mjs">GitHub 上的檔案 ↗</a></label></li>
+</ul>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>打開 Function URL 顯示 Forbidden 或 AccessDeniedException</summary>
+  <p>驗證類型不是 NONE，或公開呼叫的權限沒有設好。到函式的「組態」→「函數 URL」確認驗證類型是 NONE；再到「組態」→「許可」，在「資源型政策陳述式」確認有允許任何人（<code>*</code>）呼叫函數 URL 的陳述式。用主控台建立時會自動加上，如果被刪掉了，最簡單的做法是刪除 Function URL 再重新建立一次。</p>
+</details>
+<details>
+  <summary>打開 Function URL 顯示 Internal Server Error</summary>
+  <p>程式執行出錯。最常見的是貼上程式碼時少了幾行，或沒有按 Deploy。到「監控」分頁按「檢視 CloudWatch 日誌」，最新一筆日誌會寫出錯誤原因。</p>
+</details>
+<details>
+  <summary>Function URL 正常，看板卻顯示「🔴 連不上…可能被 CORS 擋下」</summary>
+  <ul>
+    <li>建立時勾了「設定 CORS」：到「組態」→「函數 URL」→ 編輯，把 CORS 取消勾選</li>
+    <li>程式碼的 <code>CORS_HEADERS</code> 被改壞了：重新貼上 repo 的版本</li>
+    <li>練習 2 做完忘了把 <code>//</code> 拿掉</li>
+  </ul>
+</details>
+<details>
+  <summary>看板顯示 🔴「伺服器回應 HTTP 404」或「回應不是 JSON」</summary>
+  <p><code>config.js</code> 的 <code>apiUrl</code> 打錯了。直接複製 ⚙ 我的參數裡的 Function URL 貼上，要包含 <code>https://</code>。</p>
+</details>
+<details>
+  <summary>改了 config.js，CloudFront 網站卻還是舊的 apiUrl</summary>
+  <p>忘了建立失效。執行步驟 5 最後一行的 <code>create-invalidation</code>。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>D5 會用 GitHub Actions 自動更新這個函式，<strong>先保留</strong>。Lambda 每月有永久免費額度（100 萬次請求），練習用量遠低於此。</p>
+<div class="callout warn"><p>Function URL 是公開的，任何知道網址的人都能呼叫。不要把網址貼到公開的地方；練完 D5 後就照下方步驟刪除。</p></div>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="lambda-fn"> 我已建立：Lambda 函式、執行角色、CloudWatch 日誌 <span class="risk maybe">🟡 免費額度內</span></label></li>
+</ul>
+<details>
+  <summary>不再需要時怎麼刪</summary>
+  <ol>
+    <li><a href="https://ap-northeast-1.console.aws.amazon.com/lambda/home?region=ap-northeast-1#/functions">Lambda 主控台</a>：勾選 <code>deploy-lab-api</code> → 動作 → 刪除</li>
+    <li><a href="https://console.aws.amazon.com/iam/home#/roles">IAM 角色</a>：搜尋 <code>deploy-lab-api-role</code>，刪除</li>
+    <li><a href="https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#logsV2:log-groups">CloudWatch 日誌群組</a>：刪除 <code>/aws/lambda/deploy-lab-api</code></li>
+    <li>把 <code>config.js</code> 的 <code>apiUrl</code> 改回 <code>""</code>，push 後重新部署前端</li>
+  </ol>
+</details>

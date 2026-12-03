@@ -1,0 +1,195 @@
+<h1>D1 S3 靜態網站</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 40 分鐘</span>
+  <span class="risk maybe">🟡 可能計費（每月幾分錢以內）</span>
+  <span>前置：A1（Region 已設為東京）、B1</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>認識 S3：AWS 存放檔案的服務，也能直接當成靜態網站</li>
+  <li>建立 bucket、開啟靜態網站功能、設定公開讀取</li>
+  <li>學會用 CloudShell 建置部署看板並上傳到 S3</li>
+  <li>了解這種做法的限制（只有 HTTP、bucket 必須公開），作為 D2 的鋪陳</li>
+</ul>
+
+<h2>本課參數</h2>
+<p>步驟 2 建立 bucket 後，把名稱填進右上角 <strong>⚙ 我的參數</strong>。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>S3 bucket 名稱</td><td>{{s3Bucket}}</td><td>上傳指令、網站網址、權限政策</td></tr>
+    <tr><td>AWS Region</td><td>{{awsRegion}}</td><td>建立 bucket 的位置</td></tr>
+    <tr><td>網站網址（自動算出）</td><td>http://{{s3Bucket}}.s3-website-{{awsRegion}}.amazonaws.com</td><td>部署完成後打開</td></tr>
+  </tbody>
+</table></div>
+
+<div class="callout">
+  <p><strong>D 單元的指令都在 AWS CloudShell 執行</strong>，本機路線和 Codespaces 路線都一樣。CloudShell 是 AWS 控制台內建的終端機，已經用你登入的身分設定好權限，不需要在自己的電腦或 Codespace 裡另外設定 AWS 金鑰。</p>
+  <p>修改程式碼還是照舊：在本機或 Codespace 改完、push 到 GitHub，再到 CloudShell 用 <code>git pull</code> 拿最新版來建置、上傳。D5 會把這些步驟交給 GitHub Actions 自動做。</p>
+</div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>確認 Region 是東京</h3>
+    <p>登入 <a href="https://ap-northeast-1.console.aws.amazon.com/s3/home?region=ap-northeast-1">AWS 控制台的 S3 頁面</a>，確認右上角顯示 <strong>亞太區域（東京）</strong>。這個連結已經指定東京。</p>
+  </li>
+
+  <li>
+    <h3>建立 bucket <span class="risk maybe">🟡 極少量計費</span></h3>
+    <ol>
+      <li>按 <strong>建立儲存貯體</strong>（Create bucket）</li>
+      <li><strong>儲存貯體名稱</strong>：全世界唯一、只能用小寫英文、數字和 <code>-</code>，例如 <code>deploy-lab-yourname-1234</code>（換成你自己的名字和隨意 4 個數字）</li>
+      <li><strong>封鎖公開存取設定</strong>（Block Public Access）：<strong>取消勾選</strong>「封鎖所有公開存取」，並勾選下方「我了解…」的確認框。靜態網站要讓所有人讀得到，所以這課先打開；D2 會改回封鎖</li>
+      <li>其他設定維持預設</li>
+      <li>如果頁面有 <strong>標籤</strong>（Tags）區塊，新增索引鍵 <code>project</code>、值 <code>deploy-lab</code>；沒有的話，建立後再到 bucket 的「屬性」→「標籤」加上</li>
+      <li>按 <strong>建立儲存貯體</strong>，然後<strong>把名稱填進 ⚙ 我的參數</strong></li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>開啟靜態網站功能</h3>
+    <ol>
+      <li>點進 <a href="https://s3.console.aws.amazon.com/s3/buckets/{{s3Bucket}}?region={{awsRegion}}&amp;tab=properties">bucket 的「屬性」分頁</a>，捲到最下面的 <strong>靜態網站託管</strong>（Static website hosting），按 <strong>編輯</strong></li>
+      <li>選 <strong>啟用</strong>，類型選 <strong>託管靜態網站</strong></li>
+      <li><strong>索引文件</strong>：<code>index.html</code></li>
+      <li>按 <strong>儲存變更</strong>。回到最下面，會看到 <strong>儲存貯體網站端點</strong>，就是網站網址</li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>允許所有人讀取檔案</h3>
+    <p>前一步只是打開網站功能，檔案預設還是私人的。打開 <a href="https://s3.console.aws.amazon.com/s3/buckets/{{s3Bucket}}?region={{awsRegion}}&amp;tab=permissions">bucket 的「許可」分頁</a>，在 <strong>儲存貯體政策</strong>（Bucket policy）按 <strong>編輯</strong>，貼上：</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PublicReadForWebsite",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::{{s3Bucket}}/*"
+    }
+  ]
+}</code></pre>
+    <p>意思是：任何人（<code>"Principal": "*"</code>）都可以讀取（<code>s3:GetObject</code>）這個 bucket 裡的所有檔案（<code>/*</code>）。只能讀，不能上傳或刪除。按 <strong>儲存變更</strong>。</p>
+  </li>
+
+  <li>
+    <h3>打開 CloudShell，取得程式碼</h3>
+    <p>點控制台左下角（或上方 <code>&gt;_</code> 圖示）的 <strong>CloudShell</strong>。第一次開啟需要約 1 分鐘。CloudShell 也會依右上角的 Region 開在東京。</p>
+<pre><code>git clone https://github.com/{{githubUser}}/{{repoName}}.git
+cd {{repoName}}</code></pre>
+    <p>CloudShell 會保留你的檔案，下次打開時只要 <code>cd {{repoName}}</code> 再 <code>git pull</code> 就好。</p>
+  </li>
+
+  <li>
+    <h3>建置並上傳</h3>
+<pre><code>DEPLOY_PLATFORM="S3" npm run build
+aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
+    <ul>
+      <li><code>aws s3 sync</code>：比對 <code>dist</code> 和 bucket，只上傳有變動的檔案</li>
+      <li><code>--delete</code>：bucket 裡有、但 <code>dist</code> 裡已經沒有的檔案會被刪除，讓兩邊完全一致</li>
+    </ul>
+    <p>看到一行行 <code>upload: dist/... to s3://...</code> 就成功了。</p>
+  </li>
+
+  <li>
+    <h3>打開網站</h3>
+    <p><a href="http://{{s3Bucket}}.s3-website-{{awsRegion}}.amazonaws.com">http://{{s3Bucket}}.s3-website-{{awsRegion}}.amazonaws.com</a></p>
+    <p>注意網址是 <code>http://</code>，<strong>不是 https</strong>，瀏覽器可能顯示「不安全」。S3 的網站功能不支援 HTTPS，這是 D2 要解決的問題。</p>
+  </li>
+</ol>
+
+<h2>檢查點 1：S3 網站上線</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d1-site"> 部署平台顯示「S3」 <a class="check-link" href="http://{{s3Bucket}}.s3-website-{{awsRegion}}.amazonaws.com">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d1-objects"> S3 主控台的「物件」分頁看得到 <code>index.html</code>、<code>config.js</code>、<code>build-info.json</code> 等檔案 <a class="check-link" href="https://s3.console.aws.amazon.com/s3/buckets/{{s3Bucket}}?region={{awsRegion}}&amp;tab=objects">物件分頁 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d1-tag"> bucket 有 <code>project=deploy-lab</code> 標籤 <a class="check-link" href="https://s3.console.aws.amazon.com/s3/buckets/{{s3Bucket}}?region={{awsRegion}}&amp;tab=properties">屬性分頁 ↗</a></label></li>
+</ul>
+
+<h2>練習：改一行 → push → CloudShell 部署</h2>
+<ol class="steps">
+  <li>
+    <h3>在本機或 Codespace 修改並 push</h3>
+    <p>把 <code>frontend/config.js</code> 改成下一版、換個顏色（例如 <code>#ea580c</code> 橘色），然後：</p>
+<pre><code>git add frontend/config.js
+git commit -m "練習：D1 改版本、換橘色"
+git push</code></pre>
+  </li>
+  <li>
+    <h3>在 CloudShell 拿最新版、建置、上傳</h3>
+<pre><code>cd ~/{{repoName}}
+git pull
+DEPLOY_PLATFORM="S3" npm run build
+aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
+    <p>這次只會上傳有變動的檔案（<code>config.js</code>、<code>build-info.json</code>）。</p>
+  </li>
+  <li>
+    <h3>重新整理網站</h3>
+    <p>S3 不會額外要求瀏覽器快取，一般重新整理通常就會看到新版；沒有的話再強制重新整理。</p>
+  </li>
+</ol>
+
+<h2>檢查點 2：更新成功</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d1-update"> S3 網站顯示新版本、新顏色 <a class="check-link" href="http://{{s3Bucket}}.s3-website-{{awsRegion}}.amazonaws.com">打開網站 ↗</a></label></li>
+</ul>
+
+<h2>想一想：這種做法有什麼問題？</h2>
+<ul>
+  <li><strong>只有 HTTP</strong>：資料沒有加密，瀏覽器顯示不安全；很多瀏覽器功能（例如定位、剪貼簿）在 HTTP 網站不能用</li>
+  <li><strong>bucket 必須完全公開</strong>：只要有人知道檔名，bucket 裡的任何檔案都讀得到；不小心放了不該公開的檔案就會外洩</li>
+  <li><strong>沒有 CDN</strong>：所有人都直接連到東京的 S3，離東京遠的使用者會比較慢</li>
+</ul>
+<p>D2 用 CloudFront 一次解決這三個問題。</p>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>建立 bucket 時顯示名稱已存在（Bucket name already exists）</summary>
+  <p>bucket 名稱是全世界共用的，被別人用過就不能用。換一組數字再試。</p>
+</details>
+<details>
+  <summary>網站顯示 403 Forbidden</summary>
+  <ul>
+    <li>步驟 4 的儲存貯體政策還沒加，或 <code>Resource</code> 裡的 bucket 名稱打錯（結尾要有 <code>/*</code>）</li>
+    <li>建立時沒有取消「封鎖所有公開存取」：到「許可」分頁的「封鎖公開存取」按編輯，取消勾選後儲存</li>
+  </ul>
+</details>
+<details>
+  <summary>儲存政策時顯示 Access denied，或 Policy has invalid resource</summary>
+  <p>「封鎖公開存取」還開著，AWS 不允許儲存公開的政策，先照上一個錯誤的做法關掉。<code>invalid resource</code> 代表政策裡的 bucket 名稱跟實際名稱不同。</p>
+</details>
+<details>
+  <summary>網站顯示 404 Not Found 或 NoSuchKey</summary>
+  <ul>
+    <li>還沒上傳：執行步驟 6 的 <code>aws s3 sync</code></li>
+    <li>靜態網站託管的索引文件不是 <code>index.html</code></li>
+    <li>上傳時把 <code>dist</code> 資料夾本身傳上去了：物件清單應該直接看到 <code>index.html</code>，而不是 <code>dist/index.html</code></li>
+  </ul>
+</details>
+<details>
+  <summary>網址用 https:// 打不開</summary>
+  <p>S3 的網站端點只支援 <code>http://</code>，這是正常的，D2 會解決。</p>
+</details>
+<details>
+  <summary>CloudShell 顯示 npm 或 node 的版本警告</summary>
+  <p>CloudShell 內建的 Node.js 版本可能比 22 舊，建置腳本只用到基本功能，只要最後出現「建置完成 → dist/」就沒問題。</p>
+</details>
+<details>
+  <summary><code>aws s3 sync</code> 顯示 AccessDenied 或 NoSuchBucket</summary>
+  <p>bucket 名稱打錯（檢查 ⚙ 我的參數），或 CloudShell 登入的帳號跟建立 bucket 的不是同一個。用 <code>aws s3 ls</code> 列出看得到的 bucket。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>D2 會繼續使用這個 bucket，<strong>先保留</strong>。費用：存放幾 KB 的檔案和少量讀取，一個月通常不到 0.01 美元。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="s3-bucket"> 我已建立：S3 bucket <code>{{s3Bucket}}</code> <span class="risk maybe">🟡 極少量計費</span></label></li>
+</ul>
+<details>
+  <summary>不做 D2、想直接刪除時</summary>
+<pre><code>aws s3 rm s3://{{s3Bucket}} --recursive
+aws s3 rb s3://{{s3Bucket}}</code></pre>
+  <p>第一行清空 bucket，第二行刪除 bucket。bucket 裡還有檔案時不能刪除。</p>
+</details>

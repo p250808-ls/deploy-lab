@@ -9,6 +9,11 @@ window.COURSE = {
     { key: "githubUser", label: "GitHub 帳號", placeholder: "例如 octocat" },
     { key: "repoName", label: "Repo 名稱", placeholder: "deploy-lab", default: "deploy-lab" },
     { key: "firebaseProjectId", label: "Firebase 專案 ID", placeholder: "C1 建立專案後填，例如 deploy-lab-1a2b3", later: true },
+    { key: "awsAccountId", label: "AWS 帳戶 ID（12 位數字）", placeholder: "D2 會用到，CloudShell 執行 aws sts get-caller-identity 查", later: true },
+    { key: "s3Bucket", label: "S3 bucket 名稱", placeholder: "D1 建立後填，例如 deploy-lab-yourname-1234", later: true },
+    { key: "cloudfrontDistId", label: "CloudFront 發布 ID", placeholder: "D2 建立後填，例如 E1ABCDEF2GHIJ", later: true },
+    { key: "cloudfrontDomain", label: "CloudFront 網域", placeholder: "D2 建立後填，例如 d1234abcd.cloudfront.net", later: true },
+    { key: "lambdaUrl", label: "Lambda Function URL", placeholder: "D3 建立後填，https:// 開頭", later: true },
     { key: "awsRegion", label: "AWS Region", default: "ap-northeast-1", readonly: true }
   ],
 
@@ -28,9 +33,9 @@ window.COURSE = {
       { id: "c3", title: "Functions 後端 API", ready: true }
     ]},
     { group: "D. AWS", items: [
-      { id: "d1", title: "S3 靜態網站" },
-      { id: "d2", title: "CloudFront" },
-      { id: "d3", title: "Lambda + Function URL" },
+      { id: "d1", title: "S3 靜態網站", ready: true },
+      { id: "d2", title: "CloudFront", ready: true },
+      { id: "d3", title: "Lambda + Function URL", ready: true },
       { id: "d4", title: "EC2" },
       { id: "d5", title: "Actions 用 OIDC 部署" },
       { id: "d6", title: "Actions 透過 SSH 部署到 EC2" }
@@ -57,6 +62,12 @@ window.COURSE = {
       cleanup: "firebase functions:delete api --region asia-east1，再到 Artifact Registry 刪除 gcf-artifacts。" },
     { id: "firebase-blaze", unit: "c3", name: "Firebase Blaze 方案（綁定帳單）", risk: "maybe",
       cleanup: "刪除 Functions 後，到 Firebase 控制台「使用量與帳單」改回 Spark 方案。預算警示可以保留。" },
+    { id: "s3-bucket", unit: "d1", name: "S3 bucket（網站檔案）", risk: "maybe",
+      cleanup: "先清空再刪除：aws s3 rm s3://bucket名稱 --recursive，再到 S3 主控台刪除 bucket。" },
+    { id: "cloudfront-dist", unit: "d2", name: "CloudFront 發布（含 OAC）", risk: "maybe",
+      cleanup: "先「停用」，等狀態變成已部署後再「刪除」；再刪除 OAC。" },
+    { id: "lambda-fn", unit: "d3", name: "Lambda 函式、執行角色、CloudWatch 日誌", risk: "maybe",
+      cleanup: "刪除函式 deploy-lab-api，再刪除 IAM 角色 deploy-lab-api-role-xxxx 和日誌群組 /aws/lambda/deploy-lab-api。" },
     { id: "gh-pages", unit: "b3", name: "GitHub Pages 網站", risk: "free",
       cleanup: "免費，可以保留。要下架：Settings → Pages，刪除 ENABLE_PAGES 變數後按 Unpublish site。" }
   ]
