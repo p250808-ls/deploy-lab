@@ -1,0 +1,186 @@
+<h1>C2 Firebase Hosting + Actions 自動部署</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 40 分鐘</span>
+  <span class="risk free">🟢 免費（Spark 方案）</span>
+  <span>前置：C1 完成、B2 會用 Actions 的變數</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>建立一個專門給 GitHub Actions 用的 Google Cloud 服務帳戶，只給它部署 Hosting 需要的權限</li>
+  <li>把服務帳戶金鑰安全地存進 GitHub Secrets</li>
+  <li>打開 <code>firebase.yml</code> 的開關，讓 push 之後自動部署到 Firebase Hosting</li>
+  <li>體驗「一次 push，同時更新 GitHub Pages 和 Firebase 兩個網站」</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>Firebase 專案 ID</td><td>{{firebaseProjectId}}</td><td>Google Cloud 連結、GitHub 變數</td></tr>
+    <tr><td>GitHub 帳號 / Repo</td><td>{{githubUser}} / {{repoName}}</td><td>GitHub 設定頁連結</td></tr>
+  </tbody>
+</table></div>
+
+<h2>先搞懂：GitHub 憑什麼能部署到你的 Firebase？</h2>
+<p>C1 是你自己 <code>firebase login</code> 後部署的。GitHub Actions 的機器沒辦法用你的 Google 帳號登入，所以要給它一個<strong>服務帳戶</strong>（Service Account）：專門給程式使用的帳號，只有你指定的權限。</p>
+<p>服務帳戶用一個 JSON <strong>金鑰檔</strong>證明身分。它就跟密碼一樣，拿到的人就能用這些權限部署你的網站，所以：</p>
+<ul>
+  <li>只給它<strong>需要的權限</strong>，不給整個專案的擁有者權限</li>
+  <li>只存在 GitHub Secrets，<strong>絕對不能 commit 進 repo</strong></li>
+  <li>不用的時候要刪除</li>
+</ul>
+<div class="callout"><p>Google Cloud 其實也支援不需要金鑰的方式（Workload Identity Federation），但設定比較複雜。這門課在 AWS（D5）會示範不用金鑰的 OIDC，兩種做法可以對照。</p></div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>建立服務帳戶 <span class="risk free">🟢 免費</span></h3>
+    <ol>
+      <li>打開 <a href="https://console.cloud.google.com/iam-admin/serviceaccounts?project={{firebaseProjectId}}">Google Cloud 的服務帳戶頁面</a>（Firebase 專案同時也是一個 Google Cloud 專案）。確認上方顯示的專案是 <code>{{firebaseProjectId}}</code></li>
+      <li>按 <strong>建立服務帳戶</strong>（Create service account）</li>
+      <li>服務帳戶名稱：<code>github-deploy</code>；說明：<code>GitHub Actions 部署 Firebase Hosting</code>。按 <strong>建立並繼續</strong></li>
+      <li>在「將這個服務帳戶的存取權授予專案」加入下面 4 個角色（每加一個按 <strong>新增其他角色</strong>，可以在篩選框輸入英文名稱搜尋）：
+        <div class="table-wrap"><table>
+          <thead><tr><th>角色（英文名稱）</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td>Firebase Hosting Admin</td><td>上傳並發布網站</td></tr>
+            <tr><td>API Keys Viewer</td><td>Firebase CLI 部署時需要讀取專案的 API 金鑰設定</td></tr>
+            <tr><td>Cloud Run Viewer</td><td>C3 的網址轉到 Functions 時需要</td></tr>
+            <tr><td>Service Usage Consumer</td><td>讓服務帳戶可以使用專案已開啟的 API</td></tr>
+          </tbody>
+        </table></div>
+      </li>
+      <li>按 <strong>繼續</strong> → <strong>完成</strong></li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>建立金鑰</h3>
+    <ol>
+      <li>在服務帳戶清單點 <code>github-deploy@...</code> 那一列</li>
+      <li>切到 <strong>金鑰</strong>（Keys）分頁 → <strong>新增金鑰</strong> → <strong>建立新的金鑰</strong> → 類型選 <strong>JSON</strong> → <strong>建立</strong></li>
+      <li>瀏覽器會下載一個 <code>.json</code> 檔，用記事本或任何文字編輯器打開</li>
+    </ol>
+    <div class="callout danger">
+      <p><strong>不要把這個檔案放進 repo 資料夾</strong>，也不要上傳到 Codespace。下一步存進 GitHub Secrets 後，就把這個檔案刪除。</p>
+    </div>
+  </li>
+
+  <li>
+    <h3>把金鑰存進 GitHub Secrets</h3>
+    <ol>
+      <li>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions/new">新增 Repository secret 的頁面</a>（Settings → Secrets and variables → Actions → Secrets 分頁 → New repository secret）</li>
+      <li>Name：<code>FIREBASE_SERVICE_ACCOUNT</code></li>
+      <li>Secret：把 JSON 檔<strong>全部內容</strong>（從第一個 <code>{</code> 到最後一個 <code>}</code>）貼上</li>
+      <li>按 <strong>Add secret</strong></li>
+      <li><strong>刪除電腦裡下載的 JSON 檔</strong>，並清空資源回收筒</li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>設定兩個變數</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>，在 <strong>Variables</strong> 分頁新增：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td><code>ENABLE_FIREBASE</code></td><td><code>true</code></td></tr>
+        <tr><td><code>FIREBASE_PROJECT_ID</code></td><td><code>{{firebaseProjectId}}</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>專案 ID 不是秘密，放 Variables 就好，在 log 裡也看得到方便除錯；金鑰才放 Secrets。</p>
+  </li>
+
+  <li>
+    <h3>手動執行第一次</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/firebase.yml">Deploy to Firebase 的 workflow 頁面</a>，按 <strong>Run workflow</strong> → <code>main</code> → <strong>Run workflow</strong>，等它變綠色。</p>
+  </li>
+</ol>
+
+<h2>看懂 firebase.yml 做了什麼</h2>
+<pre><code>      - name: 登入 Google Cloud（服務帳戶）
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}</code></pre>
+<p>把 Secrets 裡的金鑰寫成暫時的檔案，並設定環境變數告訴後面的程式「用這個身分」。<code>${{ secrets.… }}</code> 的值在 log 裡會顯示成 <code>***</code>。</p>
+<pre><code>          npx --yes firebase-tools@15 deploy --only hosting --project "$PROJECT_ID" --non-interactive</code></pre>
+<p>跟你在 C1 手動執行的指令幾乎一樣，差在兩點：用 <code>npx</code> 臨時下載 Firebase CLI（runner 上沒有預先安裝）；加上 <code>--non-interactive</code>，遇到需要回答的問題時直接失敗，而不是卡住等人輸入。</p>
+
+<h2>檢查點 1：自動部署設定完成</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="c2-run"> 手動執行的 Deploy to Firebase 是綠色勾勾 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/firebase.yml">執行紀錄 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="c2-commit"> Firebase 網站的 Commit 從「local」變成 commit 編號 <a class="check-link" href="https://{{firebaseProjectId}}.web.app/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="c2-keyfile"> 電腦裡下載的金鑰 JSON 檔已經刪除</label></li>
+</ul>
+
+<h2>練習：一次 push，兩個網站一起更新</h2>
+<ol class="steps">
+  <li>
+    <h3>修改並 push</h3>
+    <p>先 <code>git pull</code>，再把 <code>frontend/config.js</code> 改成下一版、換成紫色：</p>
+<pre><code>  version: "v4",
+  themeColor: "#7c3aed",</code></pre>
+<pre><code>git add frontend/config.js
+git commit -m "練習：C2 版本改成 v4、換紫色"
+git push</code></pre>
+  </li>
+  <li>
+    <h3>看 Actions</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面</a>，這次 push 會同時觸發 <strong>Deploy to GitHub Pages</strong> 和 <strong>Deploy to Firebase</strong> 兩個 workflow（前提是 B3 的 <code>ENABLE_PAGES</code> 還開著）。</p>
+  </li>
+  <li>
+    <h3>比較兩個網站</h3>
+    <p>都完成後，分別打開（必要時強制重新整理）：</p>
+    <ul>
+      <li><a href="https://{{githubUser}}.github.io/{{repoName}}/">GitHub Pages：https://{{githubUser}}.github.io/{{repoName}}/</a></li>
+      <li><a href="https://{{firebaseProjectId}}.web.app/">Firebase：https://{{firebaseProjectId}}.web.app/</a></li>
+    </ul>
+    <p>兩邊的版本號、顏色、Commit 應該都一樣，只有部署平台不同。</p>
+  </li>
+</ol>
+
+<h2>檢查點 2：兩個網站同步</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="c2-two-runs"> 一次 push 觸發了兩個部署 workflow，都是綠色 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="c2-same"> 兩個網站都是 v4 紫色、Commit 相同，部署平台分別是 GitHub Pages 和 Firebase Hosting</label></li>
+</ul>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>執行紀錄顯示 skipped</summary>
+  <p><code>ENABLE_FIREBASE</code> 沒有設定，或值不是 <code>true</code>。設定好後要再手動 Run workflow 一次。</p>
+</details>
+<details>
+  <summary>「登入 Google Cloud」步驟失敗：failed to parse service account key JSON credentials</summary>
+  <p>Secret 的內容不完整。重新建立一把金鑰，確認從 <code>{</code> 到 <code>}</code> 全部複製貼上，再到 Secrets 分頁按 <code>FIREBASE_SERVICE_ACCOUNT</code> 旁的鉛筆圖示更新。</p>
+</details>
+<details>
+  <summary>部署失敗：The caller does not have permission、Permission denied 或 403</summary>
+  <p>服務帳戶少了角色。打開 <a href="https://console.cloud.google.com/iam-admin/iam?project={{firebaseProjectId}}">IAM 頁面</a>，找到 <code>github-deploy@...</code> 那一列，按鉛筆圖示確認步驟 1 的 4 個角色都在。錯誤訊息如果寫出缺少的權限名稱（例如 <code>firebasehosting.sites.update</code>），可以把它貼到 Google 搜尋，找出包含這個權限的角色。角色變更最多需要幾分鐘才會生效。</p>
+</details>
+<details>
+  <summary>部署失敗：Failed to get Firebase project 或 404</summary>
+  <p><code>FIREBASE_PROJECT_ID</code> 變數的值打錯了，或是服務帳戶建在別的專案。確認步驟 1 的專案名稱和變數的值都是 <code>{{firebaseProjectId}}</code>。</p>
+</details>
+<details>
+  <summary>建立金鑰時顯示「Service account key creation is disabled」</summary>
+  <p>這個 Google Cloud 專案屬於某個組織（例如學校或公司帳號），組織政策禁止建立金鑰。請改用個人的 Gmail 帳號建立 Firebase 專案，或請組織的管理員協助。</p>
+</details>
+<details>
+  <summary>只有 GitHub Pages 有執行，Firebase 沒有</summary>
+  <p>確認變數是放在 Variables 分頁而不是 Secrets；也確認這次修改的檔案在 <code>firebase.yml</code> 的 <code>paths</code> 裡（<code>frontend/</code>、<code>scripts/</code>、<code>api-firebase/</code>、<code>firebase.json</code>）。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>自動部署會一直用到 C3，<strong>保留</strong>。服務帳戶金鑰不會計費，但它是一把能部署你網站的鑰匙：課程結束（E1）或不再需要自動部署時，要把它刪掉。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="firebase-sa-key"> 我已建立：Firebase 部署用服務帳戶金鑰 <span class="risk free">🟢 免費</span>（有資安風險，用完要刪）</label></li>
+</ul>
+<details>
+  <summary>不再需要時怎麼刪</summary>
+  <ol>
+    <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>，刪除 <code>ENABLE_FIREBASE</code></li>
+    <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions">Secrets 設定頁</a>，刪除 <code>FIREBASE_SERVICE_ACCOUNT</code></li>
+    <li>到 <a href="https://console.cloud.google.com/iam-admin/serviceaccounts?project={{firebaseProjectId}}">服務帳戶頁面</a>，點 <code>github-deploy</code> → 金鑰分頁 → 刪除金鑰；或直接刪除整個服務帳戶</li>
+  </ol>
+</details>

@@ -45,9 +45,13 @@ jobs:
 
       - name: 部署
         run: |
-          TARGETS=hosting
-          if [ "$DEPLOY_FUNCTIONS" = "true" ]; then TARGETS=hosting,functions; fi
-          npx --yes firebase-tools@15 deploy --only "$TARGETS" --project "$PROJECT_ID" --non-interactive
+          if [ "$DEPLOY_FUNCTIONS" = "true" ]; then
+            # --force：自動回答部署 Functions 時的確認問題（例如容器映像檔的清理政策），
+            # 否則 --non-interactive 模式遇到問題會直接失敗
+            npx --yes firebase-tools@15 deploy --only hosting,functions --project "$PROJECT_ID" --non-interactive --force
+          else
+            npx --yes firebase-tools@15 deploy --only hosting --project "$PROJECT_ID" --non-interactive
+          fi
         env:
           PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
           DEPLOY_FUNCTIONS: ${{ vars.FIREBASE_DEPLOY_FUNCTIONS }}

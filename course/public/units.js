@@ -8,6 +8,7 @@ window.COURSE = {
     ], hint: "選好後，各單元只顯示這個環境的步驟。" },
     { key: "githubUser", label: "GitHub 帳號", placeholder: "例如 octocat" },
     { key: "repoName", label: "Repo 名稱", placeholder: "deploy-lab", default: "deploy-lab" },
+    { key: "firebaseProjectId", label: "Firebase 專案 ID", placeholder: "C1 建立專案後填，例如 deploy-lab-1a2b3", later: true },
     { key: "awsRegion", label: "AWS Region", default: "ap-northeast-1", readonly: true }
   ],
 
@@ -22,9 +23,9 @@ window.COURSE = {
       { id: "b3", title: "用 Actions 部署到 GitHub Pages", ready: true }
     ]},
     { group: "C. Firebase", items: [
-      { id: "c1", title: "Hosting 手動部署" },
-      { id: "c2", title: "Hosting + Actions 自動部署" },
-      { id: "c3", title: "Functions 後端 API" }
+      { id: "c1", title: "Hosting 手動部署", ready: true },
+      { id: "c2", title: "Hosting + Actions 自動部署", ready: true },
+      { id: "c3", title: "Functions 後端 API", ready: true }
     ]},
     { group: "D. AWS", items: [
       { id: "d1", title: "S3 靜態網站" },
@@ -48,6 +49,14 @@ window.COURSE = {
       cleanup: "免費，保留到不再使用這個 AWS 帳號為止。" },
     { id: "github-repo", unit: "b1", name: "GitHub repo", risk: "free",
       cleanup: "免費，保留。課程全部結束後若不需要，可到 repo 的 Settings 最下方刪除。" },
+    { id: "firebase-project", unit: "c1", name: "Firebase 專案（Hosting 網站）", risk: "free",
+      cleanup: "Spark 方案免費，可以保留。要刪除：Firebase 控制台 → 專案設定 → 一般 → 最下方刪除專案。" },
+    { id: "firebase-sa-key", unit: "c2", name: "Firebase 部署用服務帳戶金鑰", risk: "free",
+      cleanup: "不會計費但有資安風險。不再自動部署時，到 Google Cloud 服務帳戶的「金鑰」分頁刪除金鑰，並刪除 GitHub 的 FIREBASE_SERVICE_ACCOUNT。" },
+    { id: "firebase-functions", unit: "c3", name: "Firebase Functions（api）與容器映像檔", risk: "maybe",
+      cleanup: "firebase functions:delete api --region asia-east1，再到 Artifact Registry 刪除 gcf-artifacts。" },
+    { id: "firebase-blaze", unit: "c3", name: "Firebase Blaze 方案（綁定帳單）", risk: "maybe",
+      cleanup: "刪除 Functions 後，到 Firebase 控制台「使用量與帳單」改回 Spark 方案。預算警示可以保留。" },
     { id: "gh-pages", unit: "b3", name: "GitHub Pages 網站", risk: "free",
       cleanup: "免費，可以保留。要下架：Settings → Pages，刪除 ENABLE_PAGES 變數後按 Unpublish site。" }
   ]

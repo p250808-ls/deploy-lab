@@ -105,7 +105,7 @@
     var units = allUnits();
     var doneCount = units.filter(function (u) { return done[u.id]; }).length;
     var params = getParams();
-    var missingParams = COURSE.params.filter(function (p) { return p.type !== "select" && !params[p.key]; });
+    var missingParams = COURSE.params.filter(function (p) { return p.type !== "select" && !p.later && !params[p.key]; });
 
     var resRows = COURSE.resources.map(function (r) {
       return "<tr><td>" + (created[r.id] ? "🟠 已建立" : "—") + "</td><td>" + escapeHtml(r.name) +

@@ -1,0 +1,289 @@
+<h1>C3 Firebase Functions 後端 API</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 60 分鐘</span>
+  <span class="risk maybe">🟡 可能計費（需要 Blaze 方案）</span>
+  <span>前置：C1、C2 完成</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>了解為什麼後端程式需要付費方案，並先設好預算警示</li>
+  <li>部署一個 Firebase Functions 後端 API，讓部署看板的「後端 API」變成 🟢</li>
+  <li>用 Hosting 的網址轉送（rewrites）讓前端和 API 在同一個網址底下</li>
+  <li>遇到「前後端版本不一致」時知道怎麼處理</li>
+  <li>（選做）讓 GitHub Actions 也自動部署 Functions</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>Firebase 專案 ID</td><td>{{firebaseProjectId}}</td><td>部署指令、控制台連結</td></tr>
+    <tr><td>Functions 區域</td><td><code>asia-east1</code>（台灣）</td><td>已寫在程式碼和設定檔裡</td></tr>
+    <tr><td>API 網址</td><td>https://{{firebaseProjectId}}.web.app/api/info</td><td>部署後檢查</td></tr>
+  </tbody>
+</table></div>
+
+<h2>先搞懂費用</h2>
+<p>Hosting 只是放檔案，Spark 免費方案就能用。Functions 會在 Google 的伺服器上<strong>執行你的程式</strong>，Firebase 規定一定要升級到 <strong>Blaze 隨用隨付方案</strong>，也就是要綁定信用卡。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>項目</th><th>這門課的用量</th><th>會不會收費</th></tr></thead>
+  <tbody>
+    <tr><td>Functions 執行次數、時間</td><td>每次打開看板呼叫一次</td><td>每月有免費額度，練習的用量遠低於額度</td></tr>
+    <tr><td>部署時建置程式（Cloud Build）</td><td>每次部署 Functions 建置一次</td><td>每月有免費額度</td></tr>
+    <tr><td>程式的容器映像檔（Artifact Registry）</td><td>每次部署留下一份</td><td>超過免費空間後每月收極少的費用；本課會設定自動清理，課程結束要刪除</td></tr>
+  </tbody>
+</table></div>
+<div class="callout warn">
+  <p>正常練習幾乎不會產生費用，但 Blaze 方案<strong>沒有上限</strong>，程式寫錯（例如無限迴圈呼叫自己）或被大量呼叫時就會一直計費。所以：</p>
+  <p>1. 一定要先設預算警示（步驟 2）；2. 程式裡已經設定 <code>maxInstances: 1</code>，最多只會開 1 個執行個體；3. 練完照「本課清理」刪除並降回 Spark。</p>
+</div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>升級到 Blaze 方案 <span class="risk maybe">🟡 綁定帳單</span></h3>
+    <ol>
+      <li>打開 <a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/usage/details">Firebase 的使用量與帳單頁面</a>（或控制台左下角目前方案 <strong>Spark</strong> 旁的 <strong>升級</strong>）</li>
+      <li>選擇 <strong>Blaze</strong>，照畫面建立或選擇一個 <strong>Cloud Billing 帳戶</strong>，填入信用卡資料</li>
+      <li>如果畫面提示可以設定預算，可以先略過，下一步會在 Google Cloud 設定</li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>設定預算警示</h3>
+    <ol>
+      <li>打開 <a href="https://console.cloud.google.com/billing/budgets">Google Cloud 的預算與快訊頁面</a>，如果要你選帳單帳戶，選剛才連結的那個</li>
+      <li>按 <strong>建立預算</strong></li>
+      <li>名稱：<code>deploy-lab</code>；範圍的「專案」選 <code>{{firebaseProjectId}}</code></li>
+      <li>金額類型選 <strong>指定金額</strong>，填一個你能接受的月上限，例如 <code>150</code>（新台幣）或 <code>5</code>（美元，依帳單帳戶的幣別）</li>
+      <li>門檻維持預設的 50%、90%、100%，並確認勾選「寄送電子郵件給帳單管理員和使用者」</li>
+      <li>按 <strong>完成</strong></li>
+    </ol>
+    <p>跟 AWS 一樣，預算<strong>只會寄信通知，不會自動停止服務</strong>。</p>
+  </li>
+
+  <li>
+    <h3>看一下 API 程式</h3>
+    <p>打開 <code>api-firebase/index.js</code>，重點只有三個地方：</p>
+<pre><code>const API_VERSION = "v1";
+const API_MESSAGE = "Hello from Firebase";
+
+exports.api = onRequest(
+  { region: "asia-east1", cors: true, maxInstances: 1 },
+  (req, res) =&gt; { ... res.json({ message, platform, version, serverTime }) }
+);</code></pre>
+    <ul>
+      <li>最上面兩行是練習時要改的版本號和訊息</li>
+      <li><code>exports.api</code>：函式的名稱叫 <code>api</code></li>
+      <li><code>region: "asia-east1"</code>：部署到台灣的機房</li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>安裝 API 需要的套件</h3>
+    <p>部署看板本身不需要套件，但 Functions 的程式需要 Firebase 提供的函式庫：</p>
+<pre><code>npm ci --prefix api-firebase</code></pre>
+    <p><code>--prefix api-firebase</code> 表示在 <code>api-firebase</code> 資料夾裡安裝，結果放在 <code>api-firebase/node_modules</code>（已在 <code>.gitignore</code>，不會被 commit）。</p>
+  </li>
+
+  <li>
+    <h3>設定網址轉送（rewrites）</h3>
+    <p>前端在 <code>https://{{firebaseProjectId}}.web.app/</code>，我們希望 <code>/api/info</code> 這個網址交給 Functions 處理。打開 <code>firebase.json</code>，在 <code>hosting</code> 裡加上 <code>rewrites</code>，改完整個檔案長這樣：</p>
+<pre><code>{
+  "hosting": {
+    "public": "dist",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "function": { "functionId": "api", "region": "asia-east1" }
+      }
+    ]
+  },
+  "functions": {
+    "source": "api-firebase",
+    "runtime": "nodejs22"
+  }
+}</code></pre>
+    <p>意思是：網址開頭是 <code>/api/</code> 的請求，轉給 <code>asia-east1</code> 的 <code>api</code> 函式；其他網址照舊從 <code>dist</code> 拿檔案。因為前端和 API 是同一個網址，瀏覽器不會遇到跨網域（CORS）的問題。</p>
+  </li>
+
+  <li>
+    <h3>讓前端呼叫 API</h3>
+    <p>打開 <code>frontend/config.js</code>，把 <code>apiUrl</code> 改成：</p>
+<pre><code>  apiUrl: "/api/info"</code></pre>
+  </li>
+
+  <li>
+    <h3>建置並部署 Hosting 和 Functions <span class="risk maybe">🟡 可能計費</span></h3>
+    <div data-env="local">
+<pre><code># Windows PowerShell
+$env:DEPLOY_PLATFORM="Firebase Hosting + Functions"; npm run build
+firebase deploy --only hosting,functions --project {{firebaseProjectId}}
+
+# Mac
+DEPLOY_PLATFORM="Firebase Hosting + Functions" npm run build
+firebase deploy --only hosting,functions --project {{firebaseProjectId}}</code></pre>
+    </div>
+    <div data-env="codespaces">
+<pre><code>DEPLOY_PLATFORM="Firebase Hosting + Functions" npm run build
+firebase deploy --only hosting,functions --project {{firebaseProjectId}}</code></pre>
+    </div>
+    <p><strong>第一次部署 Functions 會比較久（約 3～10 分鐘）</strong>：Firebase 會自動幫專案開啟 Cloud Functions、Cloud Build、Artifact Registry、Cloud Run 等服務，再建置並啟動你的程式。</p>
+    <p>過程中如果問 <strong>How many days do you want to keep container images before they're deleted?</strong>，直接按 Enter 使用預設值（1 天）。這會設定自動清理舊的容器映像檔，避免它們越積越多、產生儲存費用。</p>
+    <p>最後出現 <code>Deploy complete!</code> 就完成了。</p>
+  </li>
+
+  <li>
+    <h3>打開網站和 API</h3>
+    <ul>
+      <li>網站：<a href="https://{{firebaseProjectId}}.web.app/">https://{{firebaseProjectId}}.web.app/</a>（強制重新整理）</li>
+      <li>直接看 API 的回應：<a href="https://{{firebaseProjectId}}.web.app/api/info">https://{{firebaseProjectId}}.web.app/api/info</a></li>
+    </ul>
+  </li>
+</ol>
+
+<h2>檢查點 1：API 連上了</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="c3-api-json"> 直接打開 /api/info 看得到 JSON，<code>platform</code> 是 <code>Firebase Functions</code> <a class="check-link" href="https://{{firebaseProjectId}}.web.app/api/info">打開 API ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="c3-api-ok"> 部署看板的後端 API 顯示「🟢 已連線」、訊息是「Hello from Firebase」 <a class="check-link" href="https://{{firebaseProjectId}}.web.app/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="c3-console"> Firebase 控制台的 Functions 頁面看得到 <code>api</code> 函式，區域是 asia-east1 <a class="check-link" href="https://console.firebase.google.com/project/{{firebaseProjectId}}/functions">Functions 頁面 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="c3-budget"> Google Cloud 預算頁面有 <code>deploy-lab</code> 預算 <a class="check-link" href="https://console.cloud.google.com/billing/budgets">預算頁面 ↗</a></label></li>
+</ul>
+
+<h2>練習：前後端版本不一致</h2>
+<p>你應該會看到一個黃色警告，例如「⚠ 前端是 v4，API 是 v1。是不是只部署了其中一邊？」。前端在 B3～C2 已經改了好幾版，API 的程式還是 v1。</p>
+<p>實際工作中這很常見：前端和後端分開部署，只更新其中一邊，新功能就可能壞掉。修正方式是讓兩邊一起更新：</p>
+<ol class="steps">
+  <li>
+    <h3>修改 API 的版本和訊息</h3>
+    <p>打開 <code>api-firebase/index.js</code>，把版本改成跟前端 <code>config.js</code> 一樣，訊息也改一下：</p>
+<pre><code>const API_VERSION = "v4";
+const API_MESSAGE = "Hello from Firebase（C3 練習）";</code></pre>
+  </li>
+  <li>
+    <h3>只部署 Functions</h3>
+    <p>前端沒有改，只需要部署後端：</p>
+<pre><code>firebase deploy --only functions --project {{firebaseProjectId}}</code></pre>
+  </li>
+  <li>
+    <h3>重新整理網站</h3>
+    <p>黃色警告消失，API 訊息變成新的。API 的回應設定了不快取，一般重新整理就會更新。</p>
+  </li>
+  <li>
+    <h3>commit 並 push</h3>
+<pre><code>git add firebase.json frontend/config.js api-firebase/index.js
+git commit -m "練習：C3 加入 Firebase Functions API"
+git push</code></pre>
+    <div class="callout warn">
+      <p>push 之後，C2 設定的自動部署會用新的 <code>firebase.json</code> 重新部署 Hosting（Functions 不會動，所以沒問題）。</p>
+      <p>GitHub Pages 也會更新，但它的「後端 API」會變成 🔴：GitHub Pages 只能放靜態檔案，<code>/api/info</code> 在那裡不存在。這是預期的結果，正好說明靜態網站和有後端的網站的差別。「本課清理」會把它改回來。</p>
+    </div>
+  </li>
+</ol>
+
+<h2>檢查點 2：前後端一致</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="c3-match"> 黃色警告消失，API 版本和前端版本相同 <a class="check-link" href="https://{{firebaseProjectId}}.web.app/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="c3-pushed"> 修改已經 push，Deploy to Firebase 執行成功 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/firebase.yml">執行紀錄 ↗</a></label></li>
+</ul>
+
+<h2>選做：讓 Actions 也自動部署 Functions</h2>
+<p>目前 push 只會自動部署 Hosting，Functions 還是要手動部署。要讓 Actions 一起部署 Functions，服務帳戶需要更多權限。</p>
+<div class="callout warn"><p>Google 沒有公布「部署 Functions 所需角色」的完整清單，下面是常見的組合。如果 Actions 部署失敗，錯誤訊息通常會寫出缺少的權限，再補上對應的角色即可。這段是選做，手動部署 Functions 也完全沒問題。</p></div>
+<ol class="steps">
+  <li>
+    <h3>幫服務帳戶加上角色</h3>
+    <p>打開 <a href="https://console.cloud.google.com/iam-admin/iam?project={{firebaseProjectId}}">IAM 頁面</a>，在 <code>github-deploy@...</code> 那一列按鉛筆圖示，新增：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>角色（英文名稱）</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>Cloud Functions Admin</td><td>建立、更新函式，並設定成公開可呼叫</td></tr>
+        <tr><td>Service Account User</td><td>讓函式以專案預設的身分執行</td></tr>
+        <tr><td>Cloud Run Admin</td><td>第 2 代 Functions 實際上跑在 Cloud Run 上</td></tr>
+        <tr><td>Artifact Registry Administrator</td><td>管理程式的容器映像檔和清理政策</td></tr>
+      </tbody>
+    </table></div>
+    <p>這些權限比 C2 大很多，選做完成後建議照「本課清理」移除。</p>
+  </li>
+  <li>
+    <h3>打開開關</h3>
+    <p>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>新增 <code>FIREBASE_DEPLOY_FUNCTIONS</code> = <code>true</code>。</p>
+  </li>
+  <li>
+    <h3>測試</h3>
+    <p>把 <code>api-firebase/index.js</code> 的 <code>API_MESSAGE</code> 再改一次，commit 並 push。到 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/firebase.yml">執行紀錄</a>確認成功後，網站上的 API 訊息會自動更新，部署平台顯示「Firebase Hosting + Functions」。</p>
+  </li>
+</ol>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>部署時顯示 Your project must be on the Blaze (pay-as-you-go) plan</summary>
+  <p>還沒升級，或升級還沒生效。回到步驟 1 確認 Firebase 控制台左下角顯示 Blaze。</p>
+</details>
+<details>
+  <summary>第一次部署時顯示某個 API 還沒開啟（has not been used in project … or it is disabled）</summary>
+  <p>Firebase 正在自動開啟需要的服務，剛開啟時要幾分鐘才會生效。等 2～3 分鐘後重新執行同一個部署指令。</p>
+</details>
+<details>
+  <summary>部署時顯示 Cannot find module 'firebase-functions'</summary>
+  <p>還沒安裝 API 的套件。執行步驟 4 的 <code>npm ci --prefix api-firebase</code>。<span data-env="codespaces">（Codespaces：重新建立 Codespace 後也要重新安裝。）</span></p>
+</details>
+<details>
+  <summary>/api/info 顯示 404，或顯示部署看板的網頁內容</summary>
+  <ul>
+    <li><code>firebase.json</code> 沒有加 <code>rewrites</code>，或加錯位置（要在 <code>hosting</code> 裡面）</li>
+    <li>改了 <code>firebase.json</code> 但只部署了 Functions：rewrites 屬於 Hosting 的設定，要再執行一次 <code>firebase deploy --only hosting --project {{firebaseProjectId}}</code></li>
+    <li>rewrites 的 <code>region</code> 跟程式裡的 <code>region</code> 不一致</li>
+  </ul>
+</details>
+<details>
+  <summary>看板顯示「🔴 連線失敗：回應不是 JSON」</summary>
+  <p>跟上一個錯誤一樣，<code>/api/info</code> 沒有轉到 Functions，拿到的是網頁。檢查 rewrites 並重新部署 Hosting。</p>
+</details>
+<details>
+  <summary>部署成功，但顯示 Functions successfully deployed but could not set up cleanup policy</summary>
+  <p>函式已經上線，只是沒設定到容器映像檔的自動清理。重新執行一次部署指令，出現天數問題時按 Enter；或在指令最後加上 <code>--force</code> 自動使用預設值。</p>
+</details>
+<details>
+  <summary>選做的 Actions 部署失敗：Permission denied、does not have permission 或 403</summary>
+  <p>服務帳戶的角色不夠。在失敗的步驟 log 裡找類似 <code>cloudfunctions.functions.create</code>、<code>iam.serviceAccounts.actAs</code> 的權限名稱，到 IAM 頁面補上包含它的角色。角色變更要幾分鐘才生效，之後在執行紀錄按 <strong>Re-run jobs</strong>。如果卡住，把錯誤訊息截圖回報。</p>
+</details>
+
+<h2>本課清理 <span class="risk maybe">🟡 建議做</span></h2>
+<p>練完之後把 Functions 收掉，避免帳單持續綁定、容器映像檔持續佔用空間。後面的 D 單元不需要 Firebase Functions。</p>
+<ol class="steps">
+  <li>
+    <h3>刪除函式</h3>
+<pre><code>firebase functions:delete api --region asia-east1 --project {{firebaseProjectId}} --force</code></pre>
+  </li>
+  <li>
+    <h3>刪除容器映像檔</h3>
+    <p>打開 <a href="https://console.cloud.google.com/artifacts?project={{firebaseProjectId}}">Artifact Registry 頁面</a>，勾選 <code>asia-east1</code> 的 <code>gcf-artifacts</code>，按 <strong>刪除</strong>。</p>
+  </li>
+  <li>
+    <h3>前端改回不呼叫 API</h3>
+    <p>把 <code>frontend/config.js</code> 的 <code>apiUrl</code> 改回 <code>""</code>，並把 <code>firebase.json</code> 的 <code>rewrites</code> 整段刪除（記得前一行 <code>"ignore"</code> 結尾的逗號也要拿掉），然後：</p>
+<pre><code>git add frontend/config.js firebase.json
+git commit -m "清理：C3 移除 Functions API"
+git push</code></pre>
+    <p>自動部署會更新 Firebase 和 GitHub Pages，兩邊的後端 API 都回到「⚪ 未設定」。</p>
+  </li>
+  <li>
+    <h3>關掉 Functions 的自動部署（有做選做才需要）</h3>
+    <p>刪除 GitHub 變數 <code>FIREBASE_DEPLOY_FUNCTIONS</code>，並到 <a href="https://console.cloud.google.com/iam-admin/iam?project={{firebaseProjectId}}">IAM 頁面</a>把 <code>github-deploy</code> 選做時加的 4 個角色移除。</p>
+  </li>
+  <li>
+    <h3>降回 Spark 方案</h3>
+    <p>打開 <a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/usage/details">使用量與帳單</a> → <strong>詳細資料與設定</strong> → <strong>修改方案</strong> → 選 <strong>Spark</strong>。Google Cloud 的預算可以保留。</p>
+  </li>
+  <li>
+    <h3>確認</h3>
+    <p>Firebase 控制台的 <a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/functions">Functions 頁面</a>沒有任何函式，左下角顯示 Spark。</p>
+  </li>
+</ol>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="firebase-functions"> 我已建立：Firebase Functions（api）與容器映像檔 <span class="risk maybe">🟡 可能計費</span>（清理完請取消勾選）</label></li>
+  <li><label><input type="checkbox" data-resource="firebase-blaze"> 我已升級：Firebase Blaze 方案 <span class="risk maybe">🟡 可能計費</span>（降回 Spark 後請取消勾選）</label></li>
+</ul>
