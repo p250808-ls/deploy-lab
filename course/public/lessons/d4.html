@@ -34,7 +34,7 @@
 <div class="table-wrap"><table>
   <thead><tr><th>項目</th><th>執行中</th><th>停止後</th><th>終止後</th></tr></thead>
   <tbody>
-    <tr><td>執行個體（t3.micro，東京）</td><td>約每小時 0.0136 美元（一個月約 10 美元）</td><td>不計費</td><td>不計費</td></tr>
+    <tr><td>執行個體（t3.micro）</td><td>約每小時 0.010～0.014 美元，依 Region 不同（一個月約 8～10 美元）</td><td>不計費</td><td>不計費</td></tr>
     <tr><td>公有 IPv4 位址</td><td>約每小時 0.005 美元（一個月約 3.6 美元）</td><td>自動釋放，不計費</td><td>不計費</td></tr>
     <tr><td>磁碟（EBS，8 GiB）</td><td colspan="2">一個月約 0.8 美元，<strong>停止後照樣計費</strong></td><td>預設會一起刪除</td></tr>
   </tbody>
@@ -65,8 +65,8 @@
 <h2>步驟</h2>
 <ol class="steps">
   <li>
-    <h3>確認 Region 是東京</h3>
-    <p>打開 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Home:">EC2 主控台（東京）</a>，確認右上角是 <strong>亞太區域（東京）</strong>。</p>
+    <h3>確認 Region</h3>
+    <p>打開 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Home:">EC2 主控台（{{awsRegionName}}）</a>，確認右上角是 <strong>{{awsRegionName}}</strong>。</p>
   </li>
 
   <li>
@@ -75,7 +75,7 @@
       <p>本機路線不用查，下一步選 <strong>我的 IP</strong>（My IP），AWS 會自動填入你現在的 IP。</p>
     </div>
     <div data-env="codespaces">
-      <p>打開 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudshell/home?region=ap-northeast-1">CloudShell</a>，執行：</p>
+      <p>打開 <a href="https://{{awsRegion}}.console.aws.amazon.com/cloudshell/home?region={{awsRegion}}">CloudShell</a>，執行：</p>
 <pre><code>curl -s https://checkip.amazonaws.com</code></pre>
       <p>記下這個 IP（例如 <code>3.112.45.67</code>），下一步要用。這是 CloudShell 對外連線的 IP，不是你電腦的 IP。</p>
     </div>
@@ -115,7 +115,7 @@
   <li>
     <h3>記下 IP 和安全群組 ID</h3>
     <ol>
-      <li>到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體清單</a>，等 <code>deploy-lab</code> 的狀態變成 <strong>執行中</strong>、狀態檢查變成「2/2 項檢查已通過」（約 1～2 分鐘）</li>
+      <li>到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Instances:">執行個體清單</a>，等 <code>deploy-lab</code> 的狀態變成 <strong>執行中</strong>、狀態檢查變成「2/2 項檢查已通過」（約 1～2 分鐘）</li>
       <li>點進去，複製 <strong>公有 IPv4 地址</strong> → 填進 ⚙ 我的參數的「EC2 公有 IP」</li>
       <li>切到 <strong>安全</strong>分頁，複製 <strong>安全群組</strong> 的 ID（<code>sg-</code> 開頭）→ 填進「EC2 安全群組 ID」</li>
     </ol>
@@ -192,8 +192,8 @@ systemctl status deploy-lab --no-pager</code></pre>
 
 <h2>檢查點 1：EC2 上的網站在背景執行</h2>
 <ul class="checklist">
-  <li><label><input type="checkbox" data-check="d4-running"> 執行個體是「執行中」，有 <code>project=deploy-lab</code> 標籤 <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體清單 ↗</a></label></li>
-  <li><label><input type="checkbox" data-check="d4-sg"> 安全群組的 SSH 規則來源是 <code>/32</code> 結尾的單一 IP，不是 <code>0.0.0.0/0</code> <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d4-running"> 執行個體是「執行中」，有 <code>project=deploy-lab</code> 標籤 <a class="check-link" href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Instances:">執行個體清單 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d4-sg"> 安全群組的 SSH 規則來源是 <code>/32</code> 結尾的單一 IP，不是 <code>0.0.0.0/0</code> <a class="check-link" href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#SecurityGroup:groupId={{ec2SgId}}">安全群組 ↗</a></label></li>
   <li><label><input type="checkbox" data-check="d4-site"> 離開 SSH 後，網站還打得開，部署平台是 EC2 <a class="check-link" href="http://{{ec2Host}}:3000/">打開網站 ↗</a></label></li>
   <li><label><input type="checkbox" data-check="d4-api"> EC2 的 API 回傳 <code>"platform":"EC2"</code> <a class="check-link" href="http://{{ec2Host}}:3000/api/info">打開 API ↗</a></label></li>
 </ul>
@@ -224,7 +224,7 @@ DEPLOY_PLATFORM=EC2 node scripts/build.mjs</code></pre>
 <details>
   <summary>SSH 一直沒反應，最後顯示 Connection timed out</summary>
   <ul>
-    <li>你的 IP 變了（換了網路、換了地方、CloudShell 重新開啟）。查出現在的 IP，到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組</a> → 編輯傳入規則，把 SSH 規則的來源改成新 IP（本機路線可以直接選「我的 IP」）</li>
+    <li>你的 IP 變了（換了網路、換了地方、CloudShell 重新開啟）。查出現在的 IP，到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#SecurityGroup:groupId={{ec2SgId}}">安全群組</a> → 編輯傳入規則，把 SSH 規則的來源改成新 IP（本機路線可以直接選「我的 IP」）</li>
     <li>執行個體被停止過再啟動，<strong>公有 IP 會變</strong>。到執行個體頁面複製新的 IP，更新 ⚙ 我的參數</li>
     <li>學校或公司網路可能封鎖對外的 port 22。改用 CloudShell 連，或用手機熱點</li>
   </ul>
@@ -285,14 +285,14 @@ DEPLOY_PLATFORM=EC2 node scripts/build.mjs</code></pre>
 </ul>
 <details>
   <summary>停止（暫時不用）</summary>
-  <p>到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體清單</a>，勾選 <code>deploy-lab</code> → <strong>執行個體狀態</strong> → <strong>停止執行個體</strong>。狀態變成「已停止」才算完成。</p>
+  <p>到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Instances:">執行個體清單</a>，勾選 <code>deploy-lab</code> → <strong>執行個體狀態</strong> → <strong>停止執行個體</strong>。狀態變成「已停止」才算完成。</p>
 </details>
 <details>
   <summary>終止（完全不再需要時，通常在 D6 之後）</summary>
   <ol>
     <li>勾選 <code>deploy-lab</code> → <strong>執行個體狀態</strong> → <strong>終止（刪除）執行個體</strong>。等狀態變成「已終止」</li>
-    <li>到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Volumes:">磁碟區</a> 確認沒有留下 8 GiB 的磁碟（預設會一起刪除）</li>
-    <li>到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroups:">安全群組</a> 刪除 <code>deploy-lab-sg</code>（執行個體還在的話刪不掉）</li>
-    <li>到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#KeyPairs:">金鑰對</a> 刪除 <code>deploy-lab-key</code>，並刪除電腦或 CloudShell 裡的 <code>.pem</code> 檔</li>
+    <li>到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Volumes:">磁碟區</a> 確認沒有留下 8 GiB 的磁碟（預設會一起刪除）</li>
+    <li>到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#SecurityGroups:">安全群組</a> 刪除 <code>deploy-lab-sg</code>（執行個體還在的話刪不掉）</li>
+    <li>到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#KeyPairs:">金鑰對</a> 刪除 <code>deploy-lab-key</code>，並刪除電腦或 CloudShell 裡的 <code>.pem</code> 檔</li>
   </ol>
 </details>

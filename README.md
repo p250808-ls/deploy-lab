@@ -17,7 +17,7 @@ npm run dev
 
 在 repo 頁面按 **Code** → **Codespaces** → **Create codespace on main**。
 `.devcontainer/devcontainer.json` 會自動安裝 Node.js 22、GitHub CLI、AWS CLI、Firebase CLI，
-AWS Region 預設為 `ap-northeast-1`。在 Codespace 裡執行 `npm run dev` 後，從「連接埠」分頁打開 3000。
+AWS 指令在 AWS CloudShell 執行。在 Codespace 裡執行 `npm run dev` 後，從「連接埠」分頁打開 3000。
 
 ## 檔案說明
 
@@ -56,7 +56,7 @@ AWS Region 預設為 `ap-northeast-1`。在 Codespace 裡執行 `npm run dev` �
 | `aws-lambda.yml` | D5 | `ENABLE_AWS_LAMBDA` | `AWS_ROLE_ARN`、`LAMBDA_FUNCTION_NAME` | — |
 | `ec2.yml` | D6 | `ENABLE_EC2` | `AWS_ROLE_ARN`、`EC2_HOST`、`EC2_SECURITY_GROUP_ID` | `EC2_SSH_KEY` |
 
-- AWS 一律使用 Region `ap-northeast-1`（東京），並用 OIDC 取得暫時權限，repo 裡沒有 AWS 金鑰。
+- AWS 預設使用 Region `ap-northeast-1`（東京）；帳號不能用東京時，在 GitHub 變數設定 `AWS_REGION`。用 OIDC 取得暫時權限，repo 裡沒有 AWS 金鑰。
 - `ec2.yml` 會暫時把 GitHub 機器的 IP 加進 Security Group，部署完不論成功失敗都會收回，所以 SSH 平常只需要開放給你自己的 IP。
 
 ## 費用提醒

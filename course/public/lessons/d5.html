@@ -46,7 +46,7 @@
 <ol class="steps">
   <li>
     <h3>確認帳戶 ID</h3>
-    <p>D2 已經填過。沒填的話，在 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudshell/home?region=ap-northeast-1">CloudShell</a> 執行 <code>aws sts get-caller-identity --query Account --output text</code>，把 12 位數字填進 ⚙ 我的參數。這課的政策會自動帶入。</p>
+    <p>D2 已經填過。沒填的話，在 <a href="https://{{awsRegion}}.console.aws.amazon.com/cloudshell/home?region={{awsRegion}}">CloudShell</a> 執行 <code>aws sts get-caller-identity --query Account --output text</code>，把 12 位數字填進 ⚙ 我的參數。這課的政策會自動帶入。</p>
   </li>
 
   <li>
@@ -144,6 +144,7 @@
         <tr><td><code>S3_BUCKET</code></td><td><code>{{s3Bucket}}</code></td></tr>
         <tr><td><code>CLOUDFRONT_DISTRIBUTION_ID</code></td><td><code>{{cloudfrontDistId}}</code></td></tr>
         <tr><td><code>LAMBDA_FUNCTION_NAME</code></td><td><code>deploy-lab-api</code></td></tr>
+        <tr><td><code>AWS_REGION</code></td><td><code>{{awsRegion}}</code>（用東京可以不設，workflow 預設就是東京）</td></tr>
         <tr><td><code>ENABLE_AWS_S3</code></td><td><code>true</code></td></tr>
         <tr><td><code>ENABLE_AWS_LAMBDA</code></td><td><code>true</code></td></tr>
       </tbody>
@@ -187,7 +188,7 @@
   <li>手動執行 Deploy to S3：「用 OIDC 取得 AWS 暫時權限」這一步失敗，錯誤是 <code>Not authorized to perform sts:AssumeRoleWithWebIdentity</code>。對 AWS 來說，main 分支現在是陌生人</li>
   <li><strong>記得改回 <code>refs/heads/main</code></strong>，再執行一次確認成功</li>
 </ol>
-<p>想看 AWS 這邊的紀錄：打開 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudtrailv2/home?region=ap-northeast-1#/events">CloudTrail 事件歷史記錄</a>，篩選條件選「事件名稱」，輸入 <code>AssumeRoleWithWebIdentity</code>，可以看到每次 GitHub 來換權限的紀錄（幾分鐘後才會出現）。</p>
+<p>想看 AWS 這邊的紀錄：打開 <a href="https://{{awsRegion}}.console.aws.amazon.com/cloudtrailv2/home?region={{awsRegion}}#/events">CloudTrail 事件歷史記錄</a>，篩選條件選「事件名稱」，輸入 <code>AssumeRoleWithWebIdentity</code>，可以看到每次 GitHub 來換權限的紀錄（幾分鐘後才會出現）。</p>
 
 <h2>檢查點 2</h2>
 <ul class="checklist">
@@ -229,7 +230,7 @@
 </details>
 <details>
   <summary>更新 Lambda 時 ResourceNotFoundException 或 AccessDenied</summary>
-  <p>函式名稱不是 <code>deploy-lab-api</code>，或函式不在東京。<code>LAMBDA_FUNCTION_NAME</code> 和權限政策裡的名稱要跟 Lambda 主控台上的完全一樣。</p>
+  <p>函式名稱不是 <code>deploy-lab-api</code>，或函式不在{{awsRegionName}}。<code>LAMBDA_FUNCTION_NAME</code> 和權限政策裡的名稱要跟 Lambda 主控台上的完全一樣。</p>
 </details>
 
 <h2>本課清理</h2>

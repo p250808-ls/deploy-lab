@@ -22,7 +22,7 @@
     <tr><td>AWS 帳戶 ID</td><td>{{awsAccountId}}</td><td>權限政策</td></tr>
   </tbody>
 </table></div>
-<p>EC2 如果停止過再啟動，<strong>公有 IP 會變</strong>。先到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體清單</a> 確認它是「執行中」，IP 跟上面一樣；不一樣就更新 ⚙ 我的參數。</p>
+<p>EC2 如果停止過再啟動，<strong>公有 IP 會變</strong>。先到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Instances:">執行個體清單</a> 確認它是「執行中」，IP 跟上面一樣；不一樣就更新 ⚙ 我的參數。</p>
 
 <h2>先搞懂：GitHub 的機器怎麼連進 EC2</h2>
 <p>D4 的安全群組只允許你的 IP 連 port 22。GitHub Actions 每次執行都是一台新的機器，IP 每次都不同，所以連不進去。常見但不好的做法是把 SSH 對全世界開放（<code>0.0.0.0/0</code>）。這門課的 <code>ec2.yml</code> 改用這個流程：</p>
@@ -75,7 +75,7 @@
 
   <li>
     <h3>設定 GitHub 變數</h3>
-    <p>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數頁面</a>新增（<code>AWS_ROLE_ARN</code> 在 D5 已經設定過，共用同一個角色）：</p>
+    <p>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數頁面</a>新增（<code>AWS_ROLE_ARN</code>、<code>AWS_REGION</code> 在 D5 已經設定過，共用）：</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Name</th><th>Value</th></tr></thead>
       <tbody>
@@ -89,7 +89,7 @@
   <li>
     <h3>手動執行，並觀察安全群組</h3>
     <ol>
-      <li>另開一個分頁打開 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組的傳入規則</a>，目前應該只有 2 條（你的 SSH、port 3000）</li>
+      <li>另開一個分頁打開 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#SecurityGroup:groupId={{ec2SgId}}">安全群組的傳入規則</a>，目前應該只有 2 條（你的 SSH、port 3000）</li>
       <li>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/ec2.yml">Deploy to EC2 workflow</a>，按 <strong>Run workflow</strong> → <code>main</code> → <strong>Run workflow</strong></li>
       <li>點進這次執行。跑到「暫時開放這台機器連 SSH」時，日誌會寫出 GitHub 機器的 IP。這時重新整理安全群組頁面，會多出一條這個 IP 的 SSH 規則</li>
       <li>跑完後再重新整理安全群組：那條規則已經被「收回 SSH 開放」這一步刪掉，又回到 2 條</li>
@@ -101,7 +101,7 @@
 <h2>檢查點 1：自動部署到 EC2</h2>
 <ul class="checklist">
   <li><label><input type="checkbox" data-check="d6-run"> Deploy to EC2 每一步都是綠色勾勾 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/ec2.yml">執行紀錄 ↗</a></label></li>
-  <li><label><input type="checkbox" data-check="d6-sg"> 部署完後，安全群組又只剩原本的 2 條規則 <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d6-sg"> 部署完後，安全群組又只剩原本的 2 條規則 <a class="check-link" href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#SecurityGroup:groupId={{ec2SgId}}">安全群組 ↗</a></label></li>
   <li><label><input type="checkbox" data-check="d6-site"> EC2 網站的 commit 是 GitHub 上最新的 <a class="check-link" href="http://{{ec2Host}}:3000/">打開網站 ↗</a></label></li>
 </ul>
 
@@ -128,7 +128,7 @@
 <h2>常見錯誤</h2>
 <details>
   <summary>「暫時開放這台機器連 SSH」失敗：UnauthorizedOperation</summary>
-  <p>角色沒有修改安全群組的權限。確認步驟 1 的內嵌政策已建立，裡面的安全群組 ID、帳戶 ID 正確，Region 是 <code>ap-northeast-1</code>。</p>
+  <p>角色沒有修改安全群組的權限。確認步驟 1 的內嵌政策已建立，裡面的安全群組 ID、帳戶 ID 正確，Region 是 <code>{{awsRegion}}</code>。</p>
 </details>
 <details>
   <summary>「暫時開放這台機器連 SSH」失敗：InvalidGroup.NotFound</summary>
@@ -151,7 +151,7 @@
 </details>
 <details>
   <summary>workflow 失敗後，安全群組留下了多餘的 SSH 規則</summary>
-  <p>「收回 SSH 開放」設定成一定會執行，正常不會發生。如果 workflow 被中途取消，可能來不及收回。到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組</a> → 編輯傳入規則，刪掉不是你自己 IP 的 SSH 規則。</p>
+  <p>「收回 SSH 開放」設定成一定會執行，正常不會發生。如果 workflow 被中途取消，可能來不及收回。到 <a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#SecurityGroup:groupId={{ec2SgId}}">安全群組</a> → 編輯傳入規則，刪掉不是你自己 IP 的 SSH 規則。</p>
 </details>
 <details>
   <summary>每次 push 都出現一個失敗的 Deploy to EC2</summary>

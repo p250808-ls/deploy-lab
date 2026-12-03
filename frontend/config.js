@@ -9,6 +9,6 @@ window.APP_CONFIG = {
 
   // 後端 API 網址：沒有後端的單元請留空白 ""
   //   Firebase Functions（C3）、EC2（D4）： "/api/info"
-  //   Lambda（D3）：                      貼上 Function URL，例如 "https://xxxx.lambda-url.ap-northeast-1.on.aws/"
+  //   Lambda（D3）：                      貼上 Function URL，例如 "https://xxxx.lambda-url.ap-southeast-2.on.aws/"
   apiUrl: ""
 };

@@ -64,7 +64,7 @@
         <tr><td><code>ENABLE_PAGES</code></td><td>GitHub Pages</td><td>保留 Pages 就留著</td></tr>
       </tbody>
     </table></div>
-    <p>其他 AWS 變數（<code>AWS_ROLE_ARN</code>、<code>S3_BUCKET</code>、<code>CLOUDFRONT_DISTRIBUTION_ID</code>、<code>LAMBDA_FUNCTION_NAME</code>、<code>EC2_HOST</code>、<code>EC2_SECURITY_GROUP_ID</code>）也一起刪除。</p>
+    <p>其他 AWS 變數（<code>AWS_ROLE_ARN</code>、<code>AWS_REGION</code>、<code>S3_BUCKET</code>、<code>CLOUDFRONT_DISTRIBUTION_ID</code>、<code>LAMBDA_FUNCTION_NAME</code>、<code>EC2_HOST</code>、<code>EC2_SECURITY_GROUP_ID</code>）也一起刪除。</p>
     <p>再到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions">Secrets 頁面</a>：刪除 <code>EC2_SSH_KEY</code>。不保留 Firebase 自動部署的話，也刪除 <code>FIREBASE_SERVICE_ACCOUNT</code>。</p>
     <ul class="checklist" id="cleanup-ec2-ssh-secret">
       <li><label><input type="checkbox" data-removed="ec2-ssh-secret"> 已清理：<code>EC2_SSH_KEY</code> 和 EC2 部署變數</label></li>
@@ -74,10 +74,10 @@
   <li>
     <h3>終止 EC2 <span class="risk paid">🔴 最優先</span></h3>
     <ol>
-      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體清單</a>：勾選 <code>deploy-lab</code> → <strong>執行個體狀態</strong> → <strong>終止（刪除）執行個體</strong>。等狀態變成「已終止」（清單裡還會顯示約 1 小時，之後自動消失）</li>
-      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Volumes:">磁碟區</a>：應該是空的。有留下來的 8 GiB 磁碟，勾選 → 動作 → 刪除</li>
-      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroups:">安全群組</a>：刪除 <code>deploy-lab-sg</code>。名稱是 <code>default</code> 的不用刪，也刪不掉</li>
-      <li><a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#KeyPairs:">金鑰對</a>：刪除 <code>deploy-lab-key</code></li>
+      <li><a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Instances:">執行個體清單</a>：勾選 <code>deploy-lab</code> → <strong>執行個體狀態</strong> → <strong>終止（刪除）執行個體</strong>。等狀態變成「已終止」（清單裡還會顯示約 1 小時，之後自動消失）</li>
+      <li><a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Volumes:">磁碟區</a>：應該是空的。有留下來的 8 GiB 磁碟，勾選 → 動作 → 刪除</li>
+      <li><a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#SecurityGroups:">安全群組</a>：刪除 <code>deploy-lab-sg</code>。名稱是 <code>default</code> 的不用刪，也刪不掉</li>
+      <li><a href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#KeyPairs:">金鑰對</a>：刪除 <code>deploy-lab-key</code></li>
       <li>刪除私鑰檔：
         <div data-env="local"><p>PowerShell 執行 <code>Remove-Item $HOME\.ssh\deploy-lab-key.pem</code>，備份到隨身碟的那份也刪掉。</p></div>
         <div data-env="codespaces"><p>CloudShell 執行 <code>rm ~/.ssh/deploy-lab-key.pem</code>，電腦下載資料夾裡如果還有也刪掉。</p></div>
@@ -104,7 +104,7 @@
 
   <li>
     <h3>刪除 S3 bucket（CloudFront 刪除後）</h3>
-    <p>在 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudshell/home?region=ap-northeast-1">CloudShell</a> 執行，一次清空檔案並刪除 bucket：</p>
+    <p>在 <a href="https://{{awsRegion}}.console.aws.amazon.com/cloudshell/home?region={{awsRegion}}">CloudShell</a> 執行，一次清空檔案並刪除 bucket：</p>
 <pre><code>aws s3 rb s3://{{s3Bucket}} --force</code></pre>
     <p>看到 <code>remove_bucket: {{s3Bucket}}</code> 就完成了。<code>--force</code> 會先刪除裡面所有檔案，<strong>無法復原</strong>，執行前確認名稱沒錯。</p>
     <ul class="checklist" id="cleanup-s3-bucket">
@@ -182,7 +182,7 @@ aws iam list-roles --query "Roles[?starts_with(RoleName, 'deploy-lab-api-role')]
 <ul class="checklist">
   <li><label><input type="checkbox" data-check="e1-summary"> 本頁上方「還沒清理的資源」只剩你決定保留的項目</label></li>
   <li><label><input type="checkbox" data-check="e1-actions"> push 一個小修改後，Actions 頁面沒有出現失敗的 workflow（被略過的灰色沒關係） <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面 ↗</a></label></li>
-  <li><label><input type="checkbox" data-check="e1-ec2"> 東京的 EC2 沒有執行中或已停止的執行個體 <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="e1-ec2"> {{awsRegionName}}的 EC2 沒有執行中或已停止的執行個體 <a class="check-link" href="https://{{awsRegion}}.console.aws.amazon.com/ec2/home?region={{awsRegion}}#Instances:">執行個體 ↗</a></label></li>
   <li><label><input type="checkbox" data-check="e1-cf"> CloudFront 沒有任何發布 <a class="check-link" href="https://console.aws.amazon.com/cloudfront/v4/home#/distributions">CloudFront ↗</a></label></li>
 </ul>
 <p>確實找不找得到漏網之魚，E2 會用全部 Region 掃描和帳單再確認一次。</p>

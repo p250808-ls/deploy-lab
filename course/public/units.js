@@ -1,5 +1,12 @@
 // 課程單元、參數、資源的設定。新增單元時：在 UNITS 加一筆、把 ready 設為 true，並新增 lessons/<id>.html
 window.COURSE = {
+  // AWS Region 在主控台右上角顯示的中文名稱，教材用 {{awsRegionName}} 帶入
+  regionNames: {
+    "ap-northeast-1": "東京",
+    "ap-southeast-2": "雪梨",
+    "us-east-1": "北維吉尼亞",
+    "us-west-2": "俄勒岡州"
+  },
   params: [
     { key: "workEnv", label: "練習環境", type: "select", options: [
       ["", "兩種都顯示"],
@@ -16,7 +23,12 @@ window.COURSE = {
     { key: "lambdaUrl", label: "Lambda Function URL", placeholder: "D3 建立後填，https:// 開頭", later: true },
     { key: "ec2Host", label: "EC2 公有 IP", placeholder: "D4 建立後填，例如 13.231.45.67（重新啟動後會變）", later: true },
     { key: "ec2SgId", label: "EC2 安全群組 ID", placeholder: "D4 建立後填，sg- 開頭", later: true },
-    { key: "awsRegion", label: "AWS Region", default: "ap-northeast-1", readonly: true }
+    { key: "awsRegion", label: "AWS Region", type: "select", default: "ap-northeast-1", options: [
+      ["ap-northeast-1", "東京 ap-northeast-1（建議，離台灣最近）"],
+      ["ap-southeast-2", "雪梨 ap-southeast-2"],
+      ["us-east-1", "北維吉尼亞 us-east-1"],
+      ["us-west-2", "俄勒岡 us-west-2"]
+    ], hint: "帳號不能用東京時才改（A1 有說明）。開始 D 單元後不要再換，否則會找不到建立過的資源。" }
   ],
 
   units: [

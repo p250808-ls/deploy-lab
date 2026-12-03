@@ -32,7 +32,7 @@
     <tr><td>網址</td><td><code>http://…s3-website…</code></td><td><code>https://…cloudfront.net</code></td></tr>
     <tr><td>加密</td><td>沒有</td><td>有（HTTPS）</td></tr>
     <tr><td>bucket</td><td>必須公開</td><td>私有，只有 CloudFront 能讀</td></tr>
-    <tr><td>使用者連到</td><td>東京的 S3</td><td>離使用者最近的 CloudFront 節點，節點上沒有才回東京拿</td></tr>
+    <tr><td>使用者連到</td><td>{{awsRegionName}}的 S3</td><td>離使用者最近的 CloudFront 節點，節點上沒有才回 S3 拿</td></tr>
     <tr><td>更新後</td><td>馬上生效</td><td>節點上的舊檔案要過期或「失效」後才更新</td></tr>
   </tbody>
 </table></div>

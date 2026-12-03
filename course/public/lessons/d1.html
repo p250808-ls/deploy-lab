@@ -2,7 +2,7 @@
 <div class="lesson-meta">
   <span>⏱ 約 40 分鐘</span>
   <span class="risk maybe">🟡 可能計費（每月幾分錢以內）</span>
-  <span>前置：A1（Region 已設為東京）、B1</span>
+  <span>前置：A1（已選好 Region）、B1</span>
 </div>
 
 <h2>本課目標</h2>
@@ -32,8 +32,8 @@
 <h2>步驟</h2>
 <ol class="steps">
   <li>
-    <h3>確認 Region 是東京</h3>
-    <p>登入 <a href="https://ap-northeast-1.console.aws.amazon.com/s3/home?region=ap-northeast-1">AWS 控制台的 S3 頁面</a>，確認右上角顯示 <strong>亞太區域（東京）</strong>。這個連結已經指定東京。</p>
+    <h3>確認 Region</h3>
+    <p>登入 <a href="https://{{awsRegion}}.console.aws.amazon.com/s3/home?region={{awsRegion}}">AWS 控制台的 S3 頁面</a>，確認右上角顯示 <strong>{{awsRegionName}}</strong>。這個連結已經指定你在 ⚙ 我的參數選的 Region。</p>
   </li>
 
   <li>
@@ -78,7 +78,7 @@
 
   <li>
     <h3>打開 CloudShell，取得程式碼</h3>
-    <p>點控制台左下角（或上方 <code>&gt;_</code> 圖示）的 <strong>CloudShell</strong>。第一次開啟需要約 1 分鐘。CloudShell 也會依右上角的 Region 開在東京。</p>
+    <p>點控制台左下角（或上方 <code>&gt;_</code> 圖示）的 <strong>CloudShell</strong>。第一次開啟需要約 1 分鐘。CloudShell 也會依右上角的 Region 開在{{awsRegionName}}。</p>
 <pre><code>git clone https://github.com/{{githubUser}}/{{repoName}}.git
 cd {{repoName}}</code></pre>
     <p>CloudShell 會保留你的檔案，下次打開時只要 <code>cd {{repoName}}</code> 再 <code>git pull</code> 就好。</p>
@@ -141,7 +141,7 @@ aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
 <ul>
   <li><strong>只有 HTTP</strong>：資料沒有加密，瀏覽器顯示不安全；很多瀏覽器功能（例如定位、剪貼簿）在 HTTP 網站不能用</li>
   <li><strong>bucket 必須完全公開</strong>：只要有人知道檔名，bucket 裡的任何檔案都讀得到；不小心放了不該公開的檔案就會外洩</li>
-  <li><strong>沒有 CDN</strong>：所有人都直接連到東京的 S3，離東京遠的使用者會比較慢</li>
+  <li><strong>沒有 CDN</strong>：所有人都直接連到{{awsRegionName}}的 S3，離那裡遠的使用者會比較慢</li>
 </ul>
 <p>D2 用 CloudFront 一次解決這三個問題。</p>
 

@@ -37,8 +37,8 @@
 <h2>步驟</h2>
 <ol class="steps">
   <li>
-    <h3>確認 Region 是東京</h3>
-    <p>打開 <a href="https://ap-northeast-1.console.aws.amazon.com/lambda/home?region=ap-northeast-1#/functions">Lambda 主控台（東京）</a>，確認右上角是 <strong>亞太區域（東京）</strong>。</p>
+    <h3>確認 Region</h3>
+    <p>打開 <a href="https://{{awsRegion}}.console.aws.amazon.com/lambda/home?region={{awsRegion}}#/functions">Lambda 主控台（{{awsRegionName}}）</a>，確認右上角是 <strong>{{awsRegionName}}</strong>。</p>
   </li>
 
   <li>
@@ -59,7 +59,7 @@
       </li>
       <li>按 <strong>建立函數</strong></li>
     </ol>
-    <p>建立完成後，在函式頁面上方的「函數概觀」右側會看到 <strong>函數 URL</strong>（例如 <code>https://abc123….lambda-url.ap-northeast-1.on.aws/</code>），<strong>複製下來填進 ⚙ 我的參數</strong>。</p>
+    <p>建立完成後，在函式頁面上方的「函數概觀」右側會看到 <strong>函數 URL</strong>（例如 <code>https://abc123….lambda-url.{{awsRegion}}.on.aws/</code>），<strong>複製下來填進 ⚙ 我的參數</strong>。</p>
   </li>
 
   <li>
@@ -103,7 +103,7 @@ aws cloudfront create-invalidation --distribution-id {{cloudfrontDistId}} --path
 <ul class="checklist">
   <li><label><input type="checkbox" data-check="d3-url"> 直接打開 Function URL 看得到 JSON，<code>platform</code> 是 <code>AWS Lambda</code> <a class="check-link" href="{{lambdaUrl}}">打開 API ↗</a></label></li>
   <li><label><input type="checkbox" data-check="d3-ok"> 部署看板的後端 API 顯示「🟢 已連線」、訊息「Hello from Lambda」 <a class="check-link" href="https://{{cloudfrontDomain}}/">打開網站 ↗</a></label></li>
-  <li><label><input type="checkbox" data-check="d3-tag"> Lambda 函式有 <code>project=deploy-lab</code> 標籤 <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/lambda/home?region=ap-northeast-1#/functions/deploy-lab-api?tab=configure">函式設定 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d3-tag"> Lambda 函式有 <code>project=deploy-lab</code> 標籤 <a class="check-link" href="https://{{awsRegion}}.console.aws.amazon.com/lambda/home?region={{awsRegion}}#/functions/deploy-lab-api?tab=configure">函式設定 ↗</a></label></li>
 </ul>
 <div class="callout">
   <p><strong>其他網站也連上了 Lambda。</strong>因為 <code>config.js</code> 已經 push，GitHub Pages（以及 C2 的 Firebase，如果自動部署還開著）也會更新，它們的後端 API 也會顯示 🟢、訊息「Hello from Lambda」。</p>
@@ -169,9 +169,9 @@ aws cloudfront create-invalidation --distribution-id {{cloudfrontDistId}} --path
 <details>
   <summary>不再需要時怎麼刪</summary>
   <ol>
-    <li><a href="https://ap-northeast-1.console.aws.amazon.com/lambda/home?region=ap-northeast-1#/functions">Lambda 主控台</a>：勾選 <code>deploy-lab-api</code> → 動作 → 刪除</li>
+    <li><a href="https://{{awsRegion}}.console.aws.amazon.com/lambda/home?region={{awsRegion}}#/functions">Lambda 主控台</a>：勾選 <code>deploy-lab-api</code> → 動作 → 刪除</li>
     <li><a href="https://console.aws.amazon.com/iam/home#/roles">IAM 角色</a>：搜尋 <code>deploy-lab-api-role</code>，刪除</li>
-    <li><a href="https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#logsV2:log-groups">CloudWatch 日誌群組</a>：刪除 <code>/aws/lambda/deploy-lab-api</code></li>
+    <li><a href="https://{{awsRegion}}.console.aws.amazon.com/cloudwatch/home?region={{awsRegion}}#logsV2:log-groups">CloudWatch 日誌群組</a>：刪除 <code>/aws/lambda/deploy-lab-api</code></li>
     <li>把 <code>config.js</code> 的 <code>apiUrl</code> 改回 <code>""</code>，push 後重新部署前端</li>
   </ol>
 </details>

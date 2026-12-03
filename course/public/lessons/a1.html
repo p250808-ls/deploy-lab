@@ -10,7 +10,7 @@
   <li>弄清楚你的 AWS 帳號是哪種方案，以及什麼情況下會被收費</li>
   <li>幫 root 帳號加上多重驗證（MFA），避免帳號被盜用、被拿去開機器</li>
   <li>設定 AWS 預算警示：一有費用就寄信通知你</li>
-  <li>把控制台的預設 Region 固定成東京 <code>{{awsRegion}}</code></li>
+  <li>選定課程使用的 Region（目前是 {{awsRegionName}} <code>{{awsRegion}}</code>），並設成控制台的預設</li>
   <li>記住資源標籤規則 <code>project=deploy-lab</code>，課程最後靠它找出漏刪的資源</li>
 </ul>
 
@@ -94,14 +94,20 @@
   </li>
 
   <li>
-    <h3>把預設 Region 設成東京</h3>
-    <p>AWS 的資源大多屬於某個 Region。在東京開的機器，切到別的 Region 就看不到，這是「忘記刪」最常見的原因。</p>
+    <h3>選定 Region，並設成預設</h3>
+    <p>AWS 的資源大多屬於某個 Region。在一個 Region 開的機器，切到別的 Region 就看不到，這是「忘記刪」最常見的原因。所以整門課只用一個 Region。</p>
+    <p><strong>先確認你的帳號能用哪些 Region</strong>：點控制台右上角的 Region 選單。</p>
+    <ul>
+      <li>清單裡有 <strong>東京</strong>：用預設的東京 <code>ap-northeast-1</code>，離台灣最近</li>
+      <li>沒有東京（選單下方會寫「受限區域」，代表組織限制了可用的 Region）：從清單裡選一個，建議選 <strong>雪梨</strong> <code>ap-southeast-2</code></li>
+    </ul>
+    <p>決定後到 <a href="#params" class="open-params">⚙ 我的參數</a> 的「AWS Region」選好。教材裡的連結、指令和政策都會跟著改。<strong>開始 D 單元後就不要再換</strong>，不然之前建的資源會找不到。</p>
     <ol>
       <li>控制台右上角點齒輪圖示，或帳號名稱 → <strong>設定</strong>（Settings）→ 統一設定（Unified Settings）</li>
-      <li>在 <strong>預設區域</strong>（Default Region）選 <strong>亞太區域（東京）ap-northeast-1</strong>，儲存</li>
-      <li>確認畫面右上角顯示「東京」或 Tokyo</li>
+      <li>在 <strong>預設區域</strong>（Default Region）選 <strong>{{awsRegionName}}（{{awsRegion}}）</strong>，儲存</li>
+      <li>確認畫面右上角顯示「{{awsRegionName}}」</li>
     </ol>
-    <p>之後每次建立資源前，都先看一眼右上角是不是東京。</p>
+    <p>之後每次建立資源前，都先看一眼右上角是不是{{awsRegionName}}。</p>
   </li>
 
   <li>
@@ -152,7 +158,7 @@
 <ul class="checklist">
   <li><label><input type="checkbox" data-check="a1-plan"> 我知道自己的 AWS 帳號是哪種方案、什麼時候到期 <a class="check-link" href="https://console.aws.amazon.com/billing/home">帳單首頁 ↗</a></label></li>
   <li><label><input type="checkbox" data-check="a1-mfa"> root 帳號的「安全憑證」頁面顯示已有 MFA 裝置 <a class="check-link" href="https://console.aws.amazon.com/iam/home#/security_credentials">安全憑證頁面 ↗</a></label></li>
-  <li><label><input type="checkbox" data-check="a1-region"> 控制台右上角預設顯示東京 <a class="check-link" href="https://console.aws.amazon.com/console/home">打開控制台首頁（會進到預設 Region） ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="a1-region"> 控制台右上角預設顯示{{awsRegionName}} <a class="check-link" href="https://console.aws.amazon.com/console/home">打開控制台首頁（會進到預設 Region） ↗</a></label></li>
   <li><label><input type="checkbox" data-check="a1-budget"> 預算頁面有 <code>deploy-lab-zero-spend</code> 和 <code>deploy-lab-monthly</code> 兩個預算 <a class="check-link" href="https://console.aws.amazon.com/billing/home#/budgets">預算頁面 ↗</a></label></li>
   <li><label><input type="checkbox" data-check="a1-email"> 兩個預算的通知收件人都是你常看的信箱（預算的 Email 通知不需要確認信，設好就會寄）</label></li>
 </ul>
@@ -160,7 +166,7 @@
 <h2>常見錯誤</h2>
 <details>
   <summary>控制台首頁的「成本與用量」已經有費用，但我還沒開始做 D 單元</summary>
-  <p>帳號裡有之前建立、還在運作的資源。「成本與用量」圖表下方會列出是哪些服務（例如 EC2、Lightsail、Elastic Load Balancing）。到 <a href="https://console.aws.amazon.com/costmanagement/home#/cost-explorer">Cost Explorer</a> 依「區域」分組，找出它們在哪個 Region，切換到那個 Region 確認是否還需要；不需要就刪除。這些資源通常不在東京，所以切到東京時看不到。</p>
+  <p>帳號裡有之前建立、還在運作的資源。「成本與用量」圖表下方會列出是哪些服務（例如 EC2、Lightsail、Elastic Load Balancing）。到 <a href="https://console.aws.amazon.com/costmanagement/home#/cost-explorer">Cost Explorer</a> 依「區域」分組，找出它們在哪個 Region，切換到那個 Region 確認是否還需要；不需要就刪除。這些資源可能不在你選的 Region，所以切到{{awsRegionName}}時看不到。</p>
 </details>
 <details>
   <summary>預算頁面顯示沒有權限（Access denied）</summary>
@@ -172,7 +178,7 @@
 </details>
 <details>
   <summary>找不到 Default Region 設定</summary>
-  <p>AWS 控制台的介面偶爾會改版。可以在最上方的搜尋列輸入「Unified Settings」或「統一設定」直接打開。找不到的話，至少每次操作前確認右上角的 Region 是東京。</p>
+  <p>AWS 控制台的介面偶爾會改版。可以在最上方的搜尋列輸入「Unified Settings」或「統一設定」直接打開。找不到的話，至少每次操作前確認右上角的 Region 是{{awsRegionName}}。</p>
 </details>
 <details>
   <summary>手機換了，MFA 驗證不了，登不進 root 帳號</summary>

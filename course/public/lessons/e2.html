@@ -24,7 +24,7 @@
 
 <h2>先搞懂：為什麼刪完還要檢查</h2>
 <ul>
-  <li><strong>開錯 Region</strong>：主控台右上角不小心切到別的 Region 建了東西，在東京的頁面完全看不到</li>
+  <li><strong>開錯 Region</strong>：主控台右上角不小心切到別的 Region 建了東西，在你平常用的 Region 頁面完全看不到</li>
   <li><strong>藏在別處的附屬資源</strong>：磁碟、快照、彈性 IP、日誌，主程式刪掉了它們還在</li>
   <li><strong>帳單會延遲</strong>：AWS 帳單通常要幾小時到一天才更新；月底的費用要到下個月初才會變成正式帳單</li>
 </ul>
@@ -33,7 +33,7 @@
 <ol class="steps">
   <li>
     <h3>掃描全部 Region</h3>
-    <p>打開 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudshell/home?region=ap-northeast-1">CloudShell</a>，整段複製貼上。會一個一個 Region 檢查，大約 1～3 分鐘：</p>
+    <p>打開 <a href="https://{{awsRegion}}.console.aws.amazon.com/cloudshell/home?region={{awsRegion}}">CloudShell</a>，整段複製貼上。會一個一個 Region 檢查，大約 1～3 分鐘：</p>
 <pre><code>echo "== 各 Region：只列出有東西的 =="
 for r in $(aws ec2 describe-regions --query 'Regions[].RegionName' --output text); do
   i=$(aws ec2 describe-instances --region $r --filters Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations[].Instances[])' --output text 2>/dev/null)

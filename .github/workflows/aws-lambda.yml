@@ -21,7 +21,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: ap-northeast-1
+  # 帳號不能用東京時，在 GitHub 變數設定 AWS_REGION（例如 ap-southeast-2）
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
 
 jobs:
   deploy:

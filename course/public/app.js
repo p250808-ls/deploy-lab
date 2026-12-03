@@ -28,6 +28,7 @@
       var v = p.readonly ? p.default : (stored[p.key] || "").trim().replace(/[{}]/g, "");
       result[p.key] = v || p.default || "";
     });
+    result.awsRegionName = COURSE.regionNames[result.awsRegion] || result.awsRegion;
     return result;
   }
 
@@ -132,7 +133,7 @@
       (missingParams.length ? ' <span class="tag warn">尚未填寫：' + missingParams.map(function (p) { return escapeHtml(p.label); }).join("、") + "</span>" : ' <span class="tag ok">已填好</span>') +
       "</li>" +
       "<li>在「我的參數」選擇<strong>練習環境</strong>：本機安裝，或用 GitHub Codespaces 免安裝（教室電腦、常換地方練習時建議用這個）。A0 有兩者的比較。</li>" +
-      "<li>AWS 全課程統一使用 Region <code>ap-northeast-1</code>（東京）。</li>" +
+      "<li>AWS 全課程只用一個 Region，目前是 <code>" + escapeHtml(params.awsRegion) + "</code>（" + escapeHtml(params.awsRegionName) + "）。帳號不能用東京的話，在「我的參數」改選，A1 有說明。</li>" +
       "<li>每課最後都有「本課清理」，不用的資源要刪掉，才不會產生費用。</li>" +
       "</ol></div>" +
       '<div class="card"><h2>進度</h2><p>已完成 <strong>' + doneCount + "</strong> / " + units.length + " 課</p>" +
