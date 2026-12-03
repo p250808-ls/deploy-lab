@@ -75,10 +75,11 @@ aws --version</code></pre>
     <h3>安裝缺少的工具</h3>
     <h4>Windows（PowerShell）</h4>
     <p>Windows 11 內建 <code>winget</code>，只要貼上缺少的那幾行：</p>
-<pre><code>winget install --id Git.Git -e
-winget install --id OpenJS.NodeJS.LTS -e
-winget install --id GitHub.cli -e
-winget install --id Amazon.AWSCLI -e</code></pre>
+<pre><code>winget install --id Git.Git -e --source winget
+winget install --id OpenJS.NodeJS.LTS -e --source winget
+winget install --id GitHub.cli -e --source winget
+winget install --id Amazon.AWSCLI -e --source winget</code></pre>
+    <p><code>--source winget</code> 指定只從 winget 的套件庫下載，避開 Microsoft Store 來源在學校或公司網路常見的憑證錯誤。第一次執行如果問你是否同意來源條款，輸入 <code>Y</code> 按 Enter。</p>
     <p><strong>裝完要把 PowerShell 視窗關掉重開</strong>，新安裝的指令才會生效。接著裝 Firebase CLI：</p>
 <pre><code>npm install -g firebase-tools</code></pre>
 
@@ -145,6 +146,12 @@ git config --global init.defaultBranch main</code></pre>
 <details>
   <summary>剛裝完，卻顯示「無法辨識 'git' 詞彙」或 command not found</summary>
   <p>終端機視窗在安裝之前就打開了，讀不到新的路徑設定。把所有終端機（包括 VS Code 裡的）關掉重開。還是不行就重新登入 Windows。</p>
+</details>
+<details>
+  <summary>winget 顯示「搜尋來源時失敗: msstore」「0x8a15005e : 伺服器證書不符合任何預期值」</summary>
+  <p>winget 會同時搜尋 Microsoft Store（msstore）和 winget 兩個來源。學校或公司網路常會檢查加密連線，導致 msstore 的憑證驗證失敗。訊息下方如果有列出「來源 winget」的套件，代表 winget 來源是正常的，在指令最後加上 <code>--source winget</code> 就能安裝：</p>
+<pre><code>winget install --id Git.Git -e --source winget</code></pre>
+  <p>如果連 winget 來源也失敗，改到各工具官網下載安裝檔（見下一個錯誤的說明）。</p>
 </details>
 <details>
   <summary>winget 顯示「無法辨識 'winget'」</summary>
