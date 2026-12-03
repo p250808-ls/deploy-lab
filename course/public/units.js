@@ -14,6 +14,8 @@ window.COURSE = {
     { key: "cloudfrontDistId", label: "CloudFront 發布 ID", placeholder: "D2 建立後填，例如 E1ABCDEF2GHIJ", later: true },
     { key: "cloudfrontDomain", label: "CloudFront 網域", placeholder: "D2 建立後填，例如 d1234abcd.cloudfront.net", later: true },
     { key: "lambdaUrl", label: "Lambda Function URL", placeholder: "D3 建立後填，https:// 開頭", later: true },
+    { key: "ec2Host", label: "EC2 公有 IP", placeholder: "D4 建立後填，例如 13.231.45.67（重新啟動後會變）", later: true },
+    { key: "ec2SgId", label: "EC2 安全群組 ID", placeholder: "D4 建立後填，sg- 開頭", later: true },
     { key: "awsRegion", label: "AWS Region", default: "ap-northeast-1", readonly: true }
   ],
 
@@ -36,9 +38,9 @@ window.COURSE = {
       { id: "d1", title: "S3 靜態網站", ready: true },
       { id: "d2", title: "CloudFront", ready: true },
       { id: "d3", title: "Lambda + Function URL", ready: true },
-      { id: "d4", title: "EC2" },
-      { id: "d5", title: "Actions 用 OIDC 部署" },
-      { id: "d6", title: "Actions 透過 SSH 部署到 EC2" }
+      { id: "d4", title: "EC2", ready: true },
+      { id: "d5", title: "Actions 用 OIDC 部署", ready: true },
+      { id: "d6", title: "Actions 透過 SSH 部署到 EC2", ready: true }
     ]},
     { group: "E. 收尾", items: [
       { id: "e1", title: "逐項關閉服務" },
@@ -68,6 +70,14 @@ window.COURSE = {
       cleanup: "先「停用」，等狀態變成已部署後再「刪除」；再刪除 OAC。" },
     { id: "lambda-fn", unit: "d3", name: "Lambda 函式、執行角色、CloudWatch 日誌", risk: "maybe",
       cleanup: "刪除函式 deploy-lab-api，再刪除 IAM 角色 deploy-lab-api-role-xxxx 和日誌群組 /aws/lambda/deploy-lab-api。" },
+    { id: "ec2-instance", unit: "d4", name: "EC2 執行個體 deploy-lab（含 8 GiB 磁碟、公有 IP）", risk: "paid",
+      cleanup: "不練習就「停止」（磁碟仍會少量計費）；不再需要就「終止」，並到磁碟區確認沒有留下磁碟。" },
+    { id: "ec2-extras", unit: "d4", name: "安全群組 deploy-lab-sg、金鑰對 deploy-lab-key", risk: "free",
+      cleanup: "執行個體終止後，刪除安全群組 deploy-lab-sg 和金鑰對 deploy-lab-key，也刪除電腦和 CloudShell 裡的 .pem 檔。" },
+    { id: "github-oidc", unit: "d5", name: "IAM OIDC 身分提供者、角色 github-actions-deploy-lab、GitHub 的 AWS 變數", risk: "free",
+      cleanup: "先刪除 GitHub 變數 ENABLE_AWS_S3、ENABLE_AWS_LAMBDA，再刪除 IAM 角色 github-actions-deploy-lab 和身分提供者 token.actions.githubusercontent.com。" },
+    { id: "ec2-ssh-secret", unit: "d6", name: "GitHub Secret EC2_SSH_KEY、EC2 部署變數", risk: "free",
+      cleanup: "刪除 GitHub 變數 ENABLE_EC2、EC2_HOST、EC2_SECURITY_GROUP_ID 和 Secret EC2_SSH_KEY。" },
     { id: "gh-pages", unit: "b3", name: "GitHub Pages 網站", risk: "free",
       cleanup: "免費，可以保留。要下架：Settings → Pages，刪除 ENABLE_PAGES 變數後按 Unpublish site。" }
   ]

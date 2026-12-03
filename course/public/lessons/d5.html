@@ -1,0 +1,247 @@
+<h1>D5 GitHub Actions 用 OIDC 部署到 AWS</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 50 分鐘</span>
+  <span class="risk free">🟢 免費（IAM 不收費；部署用量同 D1～D3）</span>
+  <span>前置：D2、D3 完成，B2 會用 Actions 的變數</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>理解 OIDC：GitHub Actions <strong>不需要任何 AWS 金鑰</strong>，每次執行時換一組幾分鐘就過期的暫時權限</li>
+  <li>在 IAM 建立「信任 GitHub」的身分提供者，以及只能部署這個 repo 的角色</li>
+  <li>打開 <code>aws-s3.yml</code>、<code>aws-lambda.yml</code> 的開關，push 後自動部署 S3 + CloudFront 和 Lambda</li>
+  <li>觀察路徑過濾：改前端只部署前端，改後端只部署後端</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>AWS 帳戶 ID</td><td>{{awsAccountId}}</td><td>信任政策、權限政策、角色 ARN</td></tr>
+    <tr><td>GitHub 帳號 / Repo</td><td>{{githubUser}} / {{repoName}}</td><td>信任政策（限定只有這個 repo 能用）</td></tr>
+    <tr><td>S3 bucket</td><td>{{s3Bucket}}</td><td>權限政策、GitHub 變數</td></tr>
+    <tr><td>CloudFront 發布 ID</td><td>{{cloudfrontDistId}}</td><td>權限政策、GitHub 變數</td></tr>
+    <tr><td>角色 ARN（自動算出）</td><td><code>arn:aws:iam::{{awsAccountId}}:role/github-actions-deploy-lab</code></td><td>GitHub 變數 <code>AWS_ROLE_ARN</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2>先搞懂：OIDC 跟 C2 的服務帳戶金鑰有什麼不同</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th>C2 Firebase：服務帳戶金鑰</th><th>D5 AWS：OIDC</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub 裡存什麼</td><td>一把長期有效的金鑰（Secret）</td><td>只有角色名稱（Variable，不是秘密）</td></tr>
+    <tr><td>怎麼證明身分</td><td>出示金鑰</td><td>GitHub 每次執行時簽發一張「這是 {{githubUser}}/{{repoName}} 的 main 分支」的證明，AWS 驗證後給暫時權限</td></tr>
+    <tr><td>權限多久過期</td><td>金鑰刪掉之前都有效</td><td>預設 1 小時</td></tr>
+    <tr><td>外洩的風險</td><td>金鑰外洩，別人就能一直用</td><td>沒有可以外洩的長期金鑰</td></tr>
+  </tbody>
+</table></div>
+<p>要設定的東西有三個：</p>
+<ol>
+  <li><strong>身分提供者</strong>：告訴 AWS「我信任 GitHub 簽發的證明」（整個帳號只要建一次）</li>
+  <li><strong>角色的信任政策</strong>：誰可以扮演這個角色。這裡限定<strong>只有你的 repo 的 main 分支</strong>，別人的 repo 拿到證明也沒用</li>
+  <li><strong>角色的權限政策</strong>：扮演後可以做什麼。只給「上傳到你的 bucket、清你的 CloudFront 快取、更新你的 Lambda」</li>
+</ol>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>確認帳戶 ID</h3>
+    <p>D2 已經填過。沒填的話，在 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudshell/home?region=ap-northeast-1">CloudShell</a> 執行 <code>aws sts get-caller-identity --query Account --output text</code>，把 12 位數字填進 ⚙ 我的參數。這課的政策會自動帶入。</p>
+  </li>
+
+  <li>
+    <h3>建立 GitHub 的身分提供者 <span class="risk free">🟢 免費</span></h3>
+    <ol>
+      <li>打開 <a href="https://console.aws.amazon.com/iam/home#/identity_providers">IAM 的身分提供者頁面</a>，按 <strong>新增提供者</strong>（Add provider）</li>
+      <li>提供者類型：<strong>OpenID Connect</strong></li>
+      <li>提供者 URL：<code>https://token.actions.githubusercontent.com</code></li>
+      <li>對象（Audience）：<code>sts.amazonaws.com</code></li>
+      <li>如果畫面有 <strong>取得指紋</strong>（Get thumbprint）按鈕就按一下；新版畫面沒有這個按鈕，直接略過</li>
+      <li>按 <strong>新增提供者</strong></li>
+    </ol>
+    <p>如果顯示已經存在，代表之前建過了，直接下一步。</p>
+  </li>
+
+  <li>
+    <h3>建立角色</h3>
+    <ol>
+      <li>打開 <a href="https://console.aws.amazon.com/iam/home#/roles/create">建立角色</a></li>
+      <li>信任的實體類型選 <strong>自訂信任政策</strong>（Custom trust policy），把編輯框的內容<strong>整個換成</strong>：
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::{{awsAccountId}}:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:{{githubUser}}/{{repoName}}:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}</code></pre>
+      </li>
+      <li>按 <strong>下一步</strong>。「新增許可」頁面<strong>什麼都不要勾</strong>，直接按 <strong>下一步</strong>（權限在下一個步驟另外加，只給需要的）</li>
+      <li>角色名稱：<code>github-actions-deploy-lab</code>；描述：<code>GitHub Actions 部署 deploy-lab</code></li>
+      <li>如果有新增標籤，加上 <code>project</code> = <code>deploy-lab</code></li>
+      <li>按 <strong>建立角色</strong></li>
+    </ol>
+    <div class="callout"><p><code>sub</code> 那一行就是「只有你的 repo 的 main 分支」的限制。不要改成 <code>repo:*</code> 之類的萬用字元，那等於讓 GitHub 上任何人的 repo 都能扮演你的角色。</p></div>
+  </li>
+
+  <li>
+    <h3>給角色部署需要的權限</h3>
+    <ol>
+      <li>打開 <a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-deploy-lab?section=permissions">角色的許可分頁</a></li>
+      <li>按 <strong>新增許可</strong> → <strong>建立內嵌政策</strong>（Create inline policy），切到 <strong>JSON</strong>，內容整個換成：
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3List",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::{{s3Bucket}}"
+    },
+    {
+      "Sid": "S3Objects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::{{s3Bucket}}/*"
+    },
+    {
+      "Sid": "CloudFrontInvalidate",
+      "Effect": "Allow",
+      "Action": "cloudfront:CreateInvalidation",
+      "Resource": "arn:aws:cloudfront::{{awsAccountId}}:distribution/{{cloudfrontDistId}}"
+    },
+    {
+      "Sid": "LambdaUpdate",
+      "Effect": "Allow",
+      "Action": ["lambda:UpdateFunctionCode", "lambda:GetFunction", "lambda:GetFunctionConfiguration"],
+      "Resource": "arn:aws:lambda:{{awsRegion}}:{{awsAccountId}}:function:deploy-lab-api"
+    }
+  ]
+}</code></pre>
+      </li>
+      <li>按 <strong>下一步</strong>，政策名稱 <code>deploy-lab-deploy</code>，按 <strong>建立政策</strong></li>
+    </ol>
+    <p>每一段都只指定了<strong>你的那一個</strong> bucket、發布、函式。就算 workflow 被改壞，也動不到帳號裡的其他東西。</p>
+  </li>
+
+  <li>
+    <h3>設定 GitHub 變數</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">repo 的 Actions 變數頁面</a>（Settings → Secrets and variables → Actions → <strong>Variables</strong> 分頁），按 <strong>New repository variable</strong> 一個一個新增：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td><code>AWS_ROLE_ARN</code></td><td><code>arn:aws:iam::{{awsAccountId}}:role/github-actions-deploy-lab</code></td></tr>
+        <tr><td><code>S3_BUCKET</code></td><td><code>{{s3Bucket}}</code></td></tr>
+        <tr><td><code>CLOUDFRONT_DISTRIBUTION_ID</code></td><td><code>{{cloudfrontDistId}}</code></td></tr>
+        <tr><td><code>LAMBDA_FUNCTION_NAME</code></td><td><code>deploy-lab-api</code></td></tr>
+        <tr><td><code>ENABLE_AWS_S3</code></td><td><code>true</code></td></tr>
+        <tr><td><code>ENABLE_AWS_LAMBDA</code></td><td><code>true</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>全部都放在 <strong>Variables</strong>，不是 Secrets：這些都不是秘密，放 Variables 才看得到值、方便檢查拼字。</p>
+  </li>
+
+  <li>
+    <h3>手動執行一次</h3>
+    <ol>
+      <li>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/aws-s3.yml">Deploy to S3 workflow</a>，按右邊的 <strong>Run workflow</strong> → 分支選 <code>main</code> → <strong>Run workflow</strong></li>
+      <li>點進這次執行，展開「用 OIDC 取得 AWS 暫時權限」這一步，應該是綠色勾勾</li>
+      <li>全部完成後打開 <a href="https://{{cloudfrontDomain}}/">CloudFront 網站</a>，部署平台是 <strong>S3 + CloudFront</strong>，commit 是 GitHub 上最新的那一個（不再是 <code>local</code>）</li>
+      <li>同樣到 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/aws-lambda.yml">Deploy to Lambda workflow</a> 按 Run workflow</li>
+    </ol>
+  </li>
+</ol>
+
+<h2>檢查點 1：OIDC 部署成功</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d5-oidc"> IAM 有 <code>token.actions.githubusercontent.com</code> 身分提供者 <a class="check-link" href="https://console.aws.amazon.com/iam/home#/identity_providers">身分提供者 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d5-role"> 角色只有一個內嵌政策 <code>deploy-lab-deploy</code>，沒有 AdministratorAccess 之類的大權限 <a class="check-link" href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-deploy-lab?section=permissions">角色許可 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d5-s3run"> Deploy to S3 執行成功 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/aws-s3.yml">執行紀錄 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d5-lambdarun"> Deploy to Lambda 執行成功 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/aws-lambda.yml">執行紀錄 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d5-site"> CloudFront 網站顯示 GitHub 上最新的 commit <a class="check-link" href="https://{{cloudfrontDomain}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d5-nosecret"> repo 的 Secrets 裡<strong>沒有</strong>任何 AWS 金鑰 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions">Secrets 頁面 ↗</a></label></li>
+</ul>
+
+<h2>練習 1：一次 push，誰會部署？</h2>
+<p>每個 workflow 都有 <code>paths</code> 設定，只有改到相關的檔案才會執行。</p>
+<ol>
+  <li><strong>只改前端</strong>：修改 <code>frontend/config.js</code> 的 <code>version</code> 和 <code>themeColor</code>，commit、push。到 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面</a> 看：Deploy to S3 和 GitHub Pages 會跑（C2 的 Firebase 開著的話也會跑），<strong>Deploy to Lambda 不會跑</strong></li>
+  <li>等跑完，<a href="https://{{cloudfrontDomain}}/">CloudFront 網站</a>直接看到新版本：workflow 已經自動建立了失效，不用再自己清快取。這時看板可能出現黃色的「版本不一致」警告，因為後端還是舊版</li>
+  <li><strong>只改後端</strong>：修改 <code>api-lambda/index.mjs</code> 的 <code>API_VERSION</code>（改成跟前端相同）和 <code>API_MESSAGE</code>，commit、push。這次<strong>只有 Deploy to Lambda 會跑</strong></li>
+  <li>跑完後重新整理網站，黃色警告消失，API 訊息是新的</li>
+</ol>
+
+<h2>練習 2（選做）：看到 OIDC 拒絕陌生人</h2>
+<ol>
+  <li>到 <a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-deploy-lab?section=trust_relationships">角色的信任關係分頁</a>，按 <strong>編輯信任政策</strong>，把 <code>refs/heads/main</code> 改成 <code>refs/heads/dev</code>，更新政策</li>
+  <li>手動執行 Deploy to S3：「用 OIDC 取得 AWS 暫時權限」這一步失敗，錯誤是 <code>Not authorized to perform sts:AssumeRoleWithWebIdentity</code>。對 AWS 來說，main 分支現在是陌生人</li>
+  <li><strong>記得改回 <code>refs/heads/main</code></strong>，再執行一次確認成功</li>
+</ol>
+<p>想看 AWS 這邊的紀錄：打開 <a href="https://ap-northeast-1.console.aws.amazon.com/cloudtrailv2/home?region=ap-northeast-1#/events">CloudTrail 事件歷史記錄</a>，篩選條件選「事件名稱」，輸入 <code>AssumeRoleWithWebIdentity</code>，可以看到每次 GitHub 來換權限的紀錄（幾分鐘後才會出現）。</p>
+
+<h2>檢查點 2</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d5-paths"> 改前端時 Lambda 沒有部署，改後端時 S3 沒有部署 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 紀錄 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d5-match"> 看板沒有版本不一致的警告 <a class="check-link" href="https://{{cloudfrontDomain}}/">打開網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d5-trust"> 信任政策已改回 <code>refs/heads/main</code>（沒做練習 2 也勾） <a class="check-link" href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-deploy-lab?section=trust_relationships">信任關係 ↗</a></label></li>
+</ul>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>workflow 顯示灰色、被略過（skipped）</summary>
+  <p><code>ENABLE_AWS_S3</code> 或 <code>ENABLE_AWS_LAMBDA</code> 沒設定，或值不是全小寫的 <code>true</code>。也確認是放在 Variables，不是 Secrets。</p>
+</details>
+<details>
+  <summary>Not authorized to perform sts:AssumeRoleWithWebIdentity</summary>
+  <p>AWS 不相信這次的執行，信任政策對不上。逐項檢查：</p>
+  <ul>
+    <li><code>sub</code> 裡的 GitHub 帳號和 repo 名稱有沒有拼錯，大小寫要跟 GitHub 網址上的一樣</li>
+    <li><code>Federated</code> 裡的帳戶 ID 是不是你的帳號</li>
+    <li>是不是從 main 以外的分支執行的</li>
+    <li>練習 2 改完忘了改回來</li>
+  </ul>
+</details>
+<details>
+  <summary>No OpenIDConnect provider found in your account</summary>
+  <p>步驟 2 的身分提供者沒建，或提供者 URL 打錯（要是 <code>https://token.actions.githubusercontent.com</code>，結尾不能有 <code>/</code>）。</p>
+</details>
+<details>
+  <summary>Credentials could not be loaded 或 Could not load credentials from any providers</summary>
+  <p>多半是 <code>AWS_ROLE_ARN</code> 沒設定或名稱打錯（例如放成 Secrets，或寫成 <code>AWS_ROLE</code>）。workflow 讀的是 <code>vars.AWS_ROLE_ARN</code>。</p>
+</details>
+<details>
+  <summary>上傳 S3 時 AccessDenied（ListObjectsV2 或 PutObject）</summary>
+  <p>權限政策裡的 bucket 名稱跟 <code>S3_BUCKET</code> 變數不一樣。兩邊都對照 ⚙ 我的參數的 bucket 名稱。政策的兩段要分別是 <code>arn:aws:s3:::bucket名稱</code>（沒有 <code>/*</code>）和 <code>arn:aws:s3:::bucket名稱/*</code>。</p>
+</details>
+<details>
+  <summary>清除 CloudFront 快取時 AccessDenied</summary>
+  <p>權限政策或 <code>CLOUDFRONT_DISTRIBUTION_ID</code> 變數的發布 ID 不對。ID 是 <code>E</code> 開頭的那一串，不是網域。</p>
+</details>
+<details>
+  <summary>更新 Lambda 時 ResourceNotFoundException 或 AccessDenied</summary>
+  <p>函式名稱不是 <code>deploy-lab-api</code>，或函式不在東京。<code>LAMBDA_FUNCTION_NAME</code> 和權限政策裡的名稱要跟 Lambda 主控台上的完全一樣。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>D6 會繼續用這個角色，<strong>先保留</strong>。身分提供者和角色都不收費；角色只能被你的 repo 的 main 分支使用，權限也只限這幾個資源。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="github-oidc"> 我已建立：IAM 身分提供者、角色 github-actions-deploy-lab、GitHub 變數 <span class="risk free">🟢 免費</span></label></li>
+</ul>
+<details>
+  <summary>不再需要時怎麼刪</summary>
+  <ol>
+    <li>先到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">GitHub 變數頁面</a>，刪除 <code>ENABLE_AWS_S3</code>、<code>ENABLE_AWS_LAMBDA</code>（不然 S3、Lambda 刪掉後，每次 push 都會失敗）。其他 AWS 變數也可以一起刪</li>
+    <li><a href="https://console.aws.amazon.com/iam/home#/roles">IAM 角色</a>：刪除 <code>github-actions-deploy-lab</code></li>
+    <li><a href="https://console.aws.amazon.com/iam/home#/identity_providers">IAM 身分提供者</a>：刪除 <code>token.actions.githubusercontent.com</code></li>
+  </ol>
+</details>

@@ -1,0 +1,172 @@
+<h1>D6 GitHub Actions 透過 SSH 部署到 EC2</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 40 分鐘</span>
+  <span class="risk paid">🔴 EC2 開著就計費</span>
+  <span>前置：D4（EC2 正在執行）、D5（OIDC 角色）</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>讓 push 之後，GitHub Actions 自動建置、用 SSH 把檔案送到 EC2，並重新啟動服務</li>
+  <li>解決一個實際問題：安全群組只讓「你的 IP」連 SSH，GitHub 的機器連不進去</li>
+  <li>學會「暫時開門、用完關門」：部署時才開放 GitHub 機器的 IP，結束就收回</li>
+  <li>一次 push 同時部署到 GitHub Pages、CloudFront、EC2</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>EC2 公有 IP</td><td>{{ec2Host}}</td><td>GitHub 變數 <code>EC2_HOST</code>、網站網址</td></tr>
+    <tr><td>安全群組 ID</td><td>{{ec2SgId}}</td><td>權限政策、GitHub 變數</td></tr>
+    <tr><td>AWS 帳戶 ID</td><td>{{awsAccountId}}</td><td>權限政策</td></tr>
+  </tbody>
+</table></div>
+<p>EC2 如果停止過再啟動，<strong>公有 IP 會變</strong>。先到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#Instances:">執行個體清單</a> 確認它是「執行中」，IP 跟上面一樣；不一樣就更新 ⚙ 我的參數。</p>
+
+<h2>先搞懂：GitHub 的機器怎麼連進 EC2</h2>
+<p>D4 的安全群組只允許你的 IP 連 port 22。GitHub Actions 每次執行都是一台新的機器，IP 每次都不同，所以連不進去。常見但不好的做法是把 SSH 對全世界開放（<code>0.0.0.0/0</code>）。這門課的 <code>ec2.yml</code> 改用這個流程：</p>
+<ol>
+  <li>用 D5 的 OIDC 取得 AWS 暫時權限</li>
+  <li>查出這台 GitHub 機器的 IP，在安全群組<strong>加一條只給這個 IP 的 SSH 規則</strong></li>
+  <li>用私鑰 SSH 登入，上傳 <code>dist/</code> 和 <code>server-ec2/</code>，重新啟動服務</li>
+  <li><strong>不論成功或失敗</strong>，最後都把那條規則刪掉</li>
+</ol>
+<p>所以這課要準備兩樣東西：讓角色可以修改<strong>這一個</strong>安全群組的權限，以及給 GitHub 用的 SSH 私鑰。</p>
+<p>可以打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/blob/main/.github/workflows/ec2.yml"><code>ec2.yml</code></a> 對照，每一步都有中文名稱。</p>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>給角色修改安全群組的權限</h3>
+    <ol>
+      <li>打開 <a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-deploy-lab?section=permissions">角色 github-actions-deploy-lab 的許可分頁</a></li>
+      <li>按 <strong>新增許可</strong> → <strong>建立內嵌政策</strong>，切到 <strong>JSON</strong>，內容整個換成：
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OpenCloseSshForRunner",
+      "Effect": "Allow",
+      "Action": ["ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress"],
+      "Resource": "arn:aws:ec2:{{awsRegion}}:{{awsAccountId}}:security-group/{{ec2SgId}}"
+    }
+  ]
+}</code></pre>
+      </li>
+      <li>按 <strong>下一步</strong>，政策名稱 <code>deploy-lab-ec2-sg</code>，按 <strong>建立政策</strong></li>
+    </ol>
+    <p>只能新增、刪除<strong>這一個</strong>安全群組的規則，不能開關主機，也不能碰其他安全群組。</p>
+  </li>
+
+  <li>
+    <h3>把私鑰存進 GitHub Secrets</h3>
+    <ol>
+      <li>取得私鑰的完整內容：
+        <div data-env="local"><p>用記事本打開 <code>%USERPROFILE%\.ssh\deploy-lab-key.pem</code>，全選、複製。</p></div>
+        <div data-env="codespaces"><p>用記事本打開 D4 下載的 <code>deploy-lab-key.pem</code>，全選、複製。電腦裡已經刪掉的話，在 CloudShell 執行 <code>cat ~/.ssh/deploy-lab-key.pem</code>，從 <code>-----BEGIN</code> 那一行選到 <code>-----END …-----</code> 那一行，複製。</p></div>
+      </li>
+      <li>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions/new">新增 Repository secret</a></li>
+      <li>Name：<code>EC2_SSH_KEY</code>；Secret：貼上私鑰的<strong>全部內容</strong>，包含第一行 <code>-----BEGIN OPENSSH PRIVATE KEY-----</code> 和最後一行 <code>-----END OPENSSH PRIVATE KEY-----</code></li>
+      <li>按 <strong>Add secret</strong></li>
+    </ol>
+    <div class="callout warn"><p>這是整門課唯一一個存進 GitHub 的長期私鑰。存進 Secrets 後，連你自己都看不到內容，只能覆蓋或刪除。Codespaces 路線的同學，複製完就把電腦裡下載的 <code>.pem</code> 刪除，CloudShell 裡那份留著就好。</p></div>
+  </li>
+
+  <li>
+    <h3>設定 GitHub 變數</h3>
+    <p>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數頁面</a>新增（<code>AWS_ROLE_ARN</code> 在 D5 已經設定過，共用同一個角色）：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td><code>EC2_HOST</code></td><td><code>{{ec2Host}}</code></td></tr>
+        <tr><td><code>EC2_SECURITY_GROUP_ID</code></td><td><code>{{ec2SgId}}</code></td></tr>
+        <tr><td><code>ENABLE_EC2</code></td><td><code>true</code></td></tr>
+      </tbody>
+    </table></div>
+  </li>
+
+  <li>
+    <h3>手動執行，並觀察安全群組</h3>
+    <ol>
+      <li>另開一個分頁打開 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組的傳入規則</a>，目前應該只有 2 條（你的 SSH、port 3000）</li>
+      <li>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/ec2.yml">Deploy to EC2 workflow</a>，按 <strong>Run workflow</strong> → <code>main</code> → <strong>Run workflow</strong></li>
+      <li>點進這次執行。跑到「暫時開放這台機器連 SSH」時，日誌會寫出 GitHub 機器的 IP。這時重新整理安全群組頁面，會多出一條這個 IP 的 SSH 規則</li>
+      <li>跑完後再重新整理安全群組：那條規則已經被「收回 SSH 開放」這一步刪掉，又回到 2 條</li>
+      <li>打開 <a href="http://{{ec2Host}}:3000/">EC2 網站</a>，commit 變成 GitHub 上最新的那一個（D4 手動建置時是 <code>local</code>）</li>
+    </ol>
+  </li>
+</ol>
+
+<h2>檢查點 1：自動部署到 EC2</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d6-run"> Deploy to EC2 每一步都是綠色勾勾 <a class="check-link" href="https://github.com/{{githubUser}}/{{repoName}}/actions/workflows/ec2.yml">執行紀錄 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d6-sg"> 部署完後，安全群組又只剩原本的 2 條規則 <a class="check-link" href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d6-site"> EC2 網站的 commit 是 GitHub 上最新的 <a class="check-link" href="http://{{ec2Host}}:3000/">打開網站 ↗</a></label></li>
+</ul>
+
+<h2>練習：一次 push，部署到所有地方</h2>
+<ol>
+  <li><strong>改前端</strong>：修改 <code>frontend/config.js</code> 的 <code>version</code> 和 <code>themeColor</code>，commit、push</li>
+  <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面</a>，同時有好幾個 workflow 在跑：GitHub Pages、Deploy to S3、Deploy to EC2（C2 的 Firebase 開著的話也會跑）</li>
+  <li>全部跑完後，三個網站都是同一個新版本，但「部署平台」各不相同：
+    <ul>
+      <li><a href="https://{{githubUser}}.github.io/{{repoName}}/">GitHub Pages</a></li>
+      <li><a href="https://{{cloudfrontDomain}}/">CloudFront</a></li>
+      <li><a href="http://{{ec2Host}}:3000/">EC2</a></li>
+    </ul>
+  </li>
+  <li><strong>改 EC2 後端</strong>：修改 <code>server-ec2/server.js</code> 的 <code>API_VERSION</code> 和 <code>API_MESSAGE</code>，commit、push。這次只有 Deploy to EC2 會跑（S3 的 <code>paths</code> 不包含 <code>server-ec2/</code>）。跑完打開 <a href="http://{{ec2Host}}:3000/api/info">EC2 的 API</a>，看到新訊息：workflow 最後有重新啟動服務，所以不用自己 SSH 進去重啟</li>
+</ol>
+
+<h2>檢查點 2</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="d6-all"> 三個網站的版本號都一樣 <a class="check-link" href="http://{{ec2Host}}:3000/">EC2 網站 ↗</a></label></li>
+  <li><label><input type="checkbox" data-check="d6-api"> EC2 的 API 顯示新訊息 <a class="check-link" href="http://{{ec2Host}}:3000/api/info">打開 API ↗</a></label></li>
+</ul>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>「暫時開放這台機器連 SSH」失敗：UnauthorizedOperation</summary>
+  <p>角色沒有修改安全群組的權限。確認步驟 1 的內嵌政策已建立，裡面的安全群組 ID、帳戶 ID 正確，Region 是 <code>ap-northeast-1</code>。</p>
+</details>
+<details>
+  <summary>「暫時開放這台機器連 SSH」失敗：InvalidGroup.NotFound</summary>
+  <p><code>EC2_SECURITY_GROUP_ID</code> 變數打錯，要是 <code>sg-</code> 開頭的 ID，不是安全群組的名稱 <code>deploy-lab-sg</code>。</p>
+</details>
+<details>
+  <summary>「設定 SSH」失敗：連不上 port 22</summary>
+  <ul>
+    <li>EC2 是「已停止」：到執行個體清單啟動它</li>
+    <li>EC2 重新啟動過，IP 變了：把新的 IP 更新到 <code>EC2_HOST</code> 變數和 ⚙ 我的參數</li>
+  </ul>
+</details>
+<details>
+  <summary>「上傳並重新啟動服務」失敗：Permission denied (publickey)</summary>
+  <p><code>EC2_SSH_KEY</code> 的內容不完整。重新建立這個 Secret，確認包含 <code>-----BEGIN</code> 和 <code>-----END</code> 兩行，中間沒有少行或多出空白。</p>
+</details>
+<details>
+  <summary>「上傳並重新啟動服務」失敗：Unit deploy-lab.service not found</summary>
+  <p>D4 的步驟 10（設定成背景服務）沒做。SSH 登入 EC2 照 D4 完成後，再執行一次 workflow。</p>
+</details>
+<details>
+  <summary>workflow 失敗後，安全群組留下了多餘的 SSH 規則</summary>
+  <p>「收回 SSH 開放」設定成一定會執行，正常不會發生。如果 workflow 被中途取消，可能來不及收回。到 <a href="https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1#SecurityGroup:groupId={{ec2SgId}}">安全群組</a> → 編輯傳入規則，刪掉不是你自己 IP 的 SSH 規則。</p>
+</details>
+<details>
+  <summary>每次 push 都出現一個失敗的 Deploy to EC2</summary>
+  <p>EC2 停止或終止後，<code>ENABLE_EC2</code> 還是 <code>true</code>。不練習時把它改成 <code>false</code>，或照下方清理步驟刪除。</p>
+</details>
+
+<h2>本課清理：AWS 部分整個收尾</h2>
+<p>D 單元到這裡結束。<strong>EC2 是唯一一直在計費的資源</strong>，不打算再練就照下面終止它。S3、CloudFront、Lambda、OIDC 角色在 E1 會統一清理；想現在就清，可以看各單元最後的「不再需要時怎麼刪」。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="ec2-ssh-secret"> 我已建立：GitHub Secret EC2_SSH_KEY、EC2 部署變數 <span class="risk free">🟢 免費</span></label></li>
+</ul>
+<ol>
+  <li><strong>先關 GitHub 的開關</strong>：到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數頁面</a>刪除 <code>ENABLE_EC2</code>（或改成 <code>false</code>），也刪除 <code>EC2_HOST</code>、<code>EC2_SECURITY_GROUP_ID</code></li>
+  <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions">Secrets 頁面</a>刪除 <code>EC2_SSH_KEY</code></li>
+  <li><strong>終止 EC2</strong>：照 <a href="#/d4">D4 本課清理</a>的「終止」步驟，刪除執行個體、安全群組、金鑰對</li>
+  <li>到 <a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-deploy-lab?section=permissions">角色的許可分頁</a>，刪除內嵌政策 <code>deploy-lab-ec2-sg</code></li>
+  <li>暫時還要練習的話：至少把 EC2 <strong>停止</strong>，並把 <code>ENABLE_EC2</code> 改成 <code>false</code>。下次啟動後記得更新 IP</li>
+</ol>
