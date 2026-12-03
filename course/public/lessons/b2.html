@@ -1,0 +1,203 @@
+<h1>B2 GitHub Actions 入門</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 40 分鐘</span>
+  <span class="risk free">🟢 免費（公開 repo）</span>
+  <span>前置：B1 已能 push 到 GitHub</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>理解 workflow、job、step、runner、觸發條件這幾個名詞</li>
+  <li>自己寫一個 workflow，在 GitHub 的機器上建置部署看板</li>
+  <li>會看執行紀錄（log），知道失敗時去哪裡找原因</li>
+  <li>學會用 repo 變數（Variables）控制 workflow 要不要執行，這是之後所有部署 workflow 的開關</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub 帳號</td><td>{{githubUser}}</td><td>Actions 頁面連結</td></tr>
+    <tr><td>Repo 名稱</td><td>{{repoName}}</td><td>Actions 頁面連結</td></tr>
+  </tbody>
+</table></div>
+
+<h2>名詞先認識</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>名詞</th><th>意思</th><th>比喻</th></tr></thead>
+  <tbody>
+    <tr><td>Workflow</td><td>一份自動化流程，寫在 <code>.github/workflows/</code> 裡的 <code>.yml</code> 檔</td><td>一張工作單</td></tr>
+    <tr><td>觸發條件（<code>on</code>）</td><td>什麼時候執行：push、手動按、排程…</td><td>什麼時候開工</td></tr>
+    <tr><td>Job</td><td>一組步驟，在同一台機器上依序執行；多個 job 預設同時跑</td><td>一個工作站</td></tr>
+    <tr><td>Step</td><td>一個動作：執行一行指令（<code>run</code>），或使用別人寫好的動作（<code>uses</code>）</td><td>工作站上的一個動作</td></tr>
+    <tr><td>Runner</td><td>GitHub 提供、用完就丟的機器（這門課用 Ubuntu Linux）</td><td>借來的工作檯</td></tr>
+  </tbody>
+</table></div>
+<div class="callout"><p>Runner 每次都是全新的機器，上面沒有你的程式碼。所以幾乎每個 workflow 的第一步都是 <code>actions/checkout</code>：把 repo 的程式碼複製到這台機器上。</p></div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>建立第一個 workflow</h3>
+    <p>在專案裡新增檔案 <code>.github/workflows/hello.yml</code>（資料夾已經存在，裡面有其他部署用的 workflow），內容如下：</p>
+<pre><code>name: Hello Actions
+
+on:
+  push:
+    paths: [".github/workflows/hello.yml"]
+  workflow_dispatch:
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 打招呼
+        run: echo "Hello from GitHub Actions"
+
+      - name: 看看這台機器
+        run: |
+          echo "作業系統：$(uname -a)"
+          echo "目前資料夾：$(pwd)"
+          ls -la
+
+      - name: 取得程式碼
+        uses: actions/checkout@v4
+
+      - name: 再看一次資料夾
+        run: ls -la
+
+      - name: 安裝 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 建置部署看板
+        run: npm run build
+        env:
+          DEPLOY_PLATFORM: Actions 練習
+
+      - name: 看建置結果
+        run: |
+          ls dist
+          cat dist/build-info.json</code></pre>
+    <div class="callout warn"><p>YAML 用<strong>空格</strong>縮排，不能用 Tab，而且層級要對齊。直接按複製最保險。</p></div>
+  </li>
+
+  <li>
+    <h3>push 上去，觸發執行</h3>
+<pre><code>git add .github/workflows/hello.yml
+git commit -m "練習：第一個 workflow"
+git push</code></pre>
+    <p>因為 <code>on.push.paths</code> 包含這個檔案本身，push 後會自動執行。</p>
+  </li>
+
+  <li>
+    <h3>看執行紀錄</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/actions">Actions 頁面</a>，點最上面那筆「練習：第一個 workflow」→ 點 <code>hello</code> job，展開每個步驟看輸出。</p>
+    <p>注意比較：</p>
+    <ul>
+      <li>「看看這台機器」時資料夾是<strong>空的</strong>，「取得程式碼」之後才看得到 <code>frontend</code> 等資料夾</li>
+      <li>「看建置結果」印出的 <code>commit</code>，就是你剛才 push 的那個 commit 的前 7 碼</li>
+    </ul>
+  </li>
+
+  <li>
+    <h3>手動執行一次</h3>
+    <p><code>workflow_dispatch</code> 讓你可以在網頁上手動觸發。到 Actions 頁面左側點 <strong>Hello Actions</strong> → 右側 <strong>Run workflow</strong> → 選 <code>main</code> → <strong>Run workflow</strong>。</p>
+    <p>這次執行紀錄的觸發者會顯示 <code>workflow_dispatch</code>，而不是 push。</p>
+  </li>
+</ol>
+
+<h2>檢查點 1：workflow 會跑了</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="b2-push-run"> push 後 Actions 自動出現一筆執行，而且是綠色勾勾</label></li>
+  <li><label><input type="checkbox" data-check="b2-log"> 在 log 裡看到 <code>"platform": "Actions 練習"</code></label></li>
+  <li><label><input type="checkbox" data-check="b2-manual"> 手動按 Run workflow 也能執行</label></li>
+</ul>
+
+<h2>練習 1：故意讓它失敗</h2>
+<p>學會看錯誤訊息，比一次就成功更重要。在 <code>hello.yml</code> 的「打招呼」後面加一個步驟：</p>
+<pre><code>      - name: 故意失敗
+        run: |
+          echo "準備失敗"
+          exit 1</code></pre>
+<p>push 後到 Actions 頁面觀察：</p>
+<ul>
+  <li>執行紀錄變成紅色叉叉，GitHub 也會寄信通知你</li>
+  <li>點進去，「故意失敗」步驟會自動展開，顯示 <code>Process completed with exit code 1</code></li>
+  <li>後面的步驟都是灰色、沒有執行：<strong>一個步驟失敗，後面就停了</strong></li>
+</ul>
+<p>確認後把這個步驟刪掉，再 push 一次，讓它恢復綠色。</p>
+
+<h2>練習 2：用變數當開關</h2>
+<p>之後每個平台的部署 workflow 都有「開關」，還沒學到的平台就不會亂跑。現在親手做一次。</p>
+<ol class="steps">
+  <li>
+    <h3>在 job 加上條件</h3>
+    <p>把 <code>hello.yml</code> 的 job 開頭改成這樣（加一行 <code>if</code>）：</p>
+<pre><code>jobs:
+  hello:
+    if: vars.ENABLE_HELLO == 'true'
+    runs-on: ubuntu-latest</code></pre>
+    <p>push 上去。這次執行會顯示 <strong>skipped</strong>（灰色），因為還沒有這個變數。</p>
+  </li>
+  <li>
+    <h3>建立變數</h3>
+    <p>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>，在 <strong>Variables</strong> 分頁按 <strong>New repository variable</strong>：Name 填 <code>ENABLE_HELLO</code>、Value 填 <code>true</code>。</p>
+  </li>
+  <li>
+    <h3>再執行一次</h3>
+    <p>手動 Run workflow，這次就會正常執行了。</p>
+  </li>
+</ol>
+<div class="callout">
+  <p><strong>Variables 和 Secrets 的差別：</strong></p>
+  <p>Variables（變數）放不敏感的設定，例如開關、專案名稱，在 log 裡看得到值。</p>
+  <p>Secrets（密鑰）放密碼、金鑰，存入後誰都看不到原文，log 裡也會被遮成 <code>***</code>。這門課的 Firebase 服務帳戶金鑰、EC2 的 SSH 私鑰會放在 Secrets；AWS 用 OIDC，不需要任何金鑰。</p>
+</div>
+
+<h2>檢查點 2：會用開關</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="b2-fail"> 看過失敗的執行紀錄，知道錯誤訊息在哪裡</label></li>
+  <li><label><input type="checkbox" data-check="b2-skip"> 沒有 <code>ENABLE_HELLO</code> 時顯示 skipped</label></li>
+  <li><label><input type="checkbox" data-check="b2-var"> 加了 <code>ENABLE_HELLO=true</code> 後正常執行</label></li>
+</ul>
+
+<h2>對照：repo 裡的部署 workflow</h2>
+<p>打開 <code>.github/workflows/pages.yml</code>，用這課學到的名詞看看：它有兩個 job（<code>build</code>、<code>deploy</code>），用 <code>needs</code> 規定順序；用 <code>if: vars.ENABLE_PAGES == 'true'</code> 當開關；用 <code>paths</code> 限定只有改到網頁時才部署。下一課 B3 就會打開這個開關，真正部署到網路上。</p>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>push 了，但 Actions 頁面什麼都沒有</summary>
+  <ul>
+    <li>檔案位置要完全正確：<code>.github/workflows/hello.yml</code>（<code>.github</code> 前面有點、<code>workflows</code> 有 s）</li>
+    <li>用 <code>git status</code> 確認檔案真的有 commit 並 push 上去</li>
+    <li>YAML 格式錯誤時，Actions 頁面會顯示一筆帶錯誤訊息的紀錄，而不是完全沒有</li>
+  </ul>
+</details>
+<details>
+  <summary>顯示 Invalid workflow file 或 You have an error in your yaml syntax</summary>
+  <p>縮排錯誤最常見：有 Tab、層級沒對齊、冒號後面少了空格。錯誤訊息會寫第幾行（line），對照上面的範例檢查。</p>
+</details>
+<details>
+  <summary>「建置部署看板」失敗：Could not read package.json</summary>
+  <p>「取得程式碼」（<code>actions/checkout</code>）的步驟被刪掉了，或是放到建置之後。runner 上沒有程式碼就無法建置。</p>
+</details>
+<details>
+  <summary>加了變數還是 skipped</summary>
+  <p>確認變數放在 <strong>Variables</strong> 分頁（不是 Secrets）、名稱完全一樣（大小寫也要一樣）、值是全小寫的 <code>true</code>。加完變數後要重新執行，舊的執行紀錄不會自己重跑。</p>
+</details>
+<details>
+  <summary>Actions 會不會花錢？</summary>
+  <p>公開 repo 使用 GitHub 提供的標準 runner 是免費的。私人 repo 每月有免費分鐘數，超過才需要付費。</p>
+</details>
+
+<h2>本課清理</h2>
+<p><code>hello.yml</code> 只是練習用，建議刪除，讓 Actions 頁面只剩真正的部署流程：</p>
+<pre><code>git rm .github/workflows/hello.yml
+git commit -m "清理：刪除練習用的 workflow"
+git push</code></pre>
+<p>再到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數設定頁</a>刪除 <code>ENABLE_HELLO</code>。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="b2-cleanup"> 已刪除 <code>hello.yml</code> 和 <code>ENABLE_HELLO</code> 變數</label></li>
+</ul>

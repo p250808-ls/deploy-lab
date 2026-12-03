@@ -1,0 +1,157 @@
+<h1>A1 費用防護先設定</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 30 分鐘</span>
+  <span class="risk free">🟢 免費</span>
+  <span>前置：A0 已有 AWS 帳號</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>弄清楚你的 AWS 帳號是哪種方案，以及什麼情況下會被收費</li>
+  <li>幫 root 帳號加上多重驗證（MFA），避免帳號被盜用、被拿去開機器</li>
+  <li>設定 AWS 預算警示：一有費用就寄信通知你</li>
+  <li>把控制台的預設 Region 固定成東京 <code>{{awsRegion}}</code></li>
+  <li>記住資源標籤規則 <code>project=deploy-lab</code>，課程最後靠它找出漏刪的資源</li>
+</ul>
+
+<div class="callout danger">
+  <p><strong>這一課一定要在 D 單元之前完成。</strong>雲端費用最常見的原因不是用了很貴的服務，而是「忘記關」「開錯 Region 沒看到」「帳號被盜」。這三件事本課都會處理。</p>
+</div>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>AWS Region</td><td>{{awsRegion}}</td><td>全課程固定使用</td></tr>
+    <tr><td>資源標籤</td><td><code>project</code> = <code>deploy-lab</code></td><td>每個 AWS 資源都要加</td></tr>
+  </tbody>
+</table></div>
+
+<h2>先搞懂：你的帳號怎麼收費</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>帳號類型</th><th>免費內容</th><th>什麼時候會收費</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>2025/7/15 之後開的帳號，<strong>免費方案</strong></td>
+      <td>新客戶先拿 100 美元額度，使用指定服務可再得最多 100 美元</td>
+      <td>不會收費。但 6 個月到期或額度用完時（以先到者為準）帳號會被關閉，有 90 天可以升級找回，之後帳號和資料都會被刪除</td>
+    </tr>
+    <tr>
+      <td>2025/7/15 之後開的帳號，<strong>付費方案</strong></td>
+      <td>同上的額度</td>
+      <td>額度用完後，開始依用量收費</td>
+    </tr>
+    <tr>
+      <td>2025/7/15 之前開的帳號</td>
+      <td>舊制 12 個月免費方案，各服務有固定免費用量</td>
+      <td>超出免費用量的部分<strong>直接收費</strong></td>
+    </tr>
+  </tbody>
+</table></div>
+<p>查自己的狀態：打開 <a href="https://console.aws.amazon.com/billing/home">帳單與成本管理（Billing and Cost Management）</a>首頁，會顯示目前方案、剩餘額度和到期日。</p>
+
+<div class="callout warn">
+  <p><strong>額度不等於不會花錢。</strong>額度是「先幫你付」，資源開著就會一直扣。忘了刪的 EC2、公有 IP、NAT Gateway 會在你沒注意時把額度用光。這門課刻意不使用 NAT Gateway，但其他資源一樣要記得刪。</p>
+</div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>幫 root 帳號加上 MFA</h3>
+    <p>root 帳號就是註冊時用的 Email 帳號，權限最大。被盜用的話，對方可以在任何 Region 開大量機器。</p>
+    <ol>
+      <li>用 root 帳號登入 <a href="https://console.aws.amazon.com/">AWS 控制台</a></li>
+      <li>點右上角帳號名稱 → <strong>安全憑證</strong>（Security credentials）</li>
+      <li>在「多重要素驗證 (MFA)」區塊按 <strong>指派 MFA 裝置</strong>（Assign MFA device）</li>
+      <li>建議選 <strong>通行金鑰或安全金鑰</strong>（Passkey，可以用手機或電腦的指紋、臉部辨識），或 <strong>驗證器應用程式</strong>（Google Authenticator、Microsoft Authenticator 等）</li>
+      <li>照畫面完成設定，之後登入 root 都需要這一步驗證</li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>把預設 Region 設成東京</h3>
+    <p>AWS 的資源大多屬於某個 Region。在東京開的機器，切到別的 Region 就看不到，這是「忘記刪」最常見的原因。</p>
+    <ol>
+      <li>控制台右上角點齒輪圖示，或帳號名稱 → <strong>設定</strong>（Settings）→ 統一設定（Unified Settings）</li>
+      <li>在 <strong>預設區域</strong>（Default Region）選 <strong>亞太區域（東京）ap-northeast-1</strong>，儲存</li>
+      <li>確認畫面右上角顯示「東京」或 Tokyo</li>
+    </ol>
+    <p>之後每次建立資源前，都先看一眼右上角是不是東京。</p>
+  </li>
+
+  <li>
+    <h3>建立「零支出預算」</h3>
+    <p>只要產生超過 0.01 美元的實際費用就寄信通知你，是最早發現問題的警報。</p>
+    <ol>
+      <li>打開 <a href="https://console.aws.amazon.com/billing/home#/budgets">預算（Budgets）頁面</a>，按 <strong>建立預算</strong>（Create budget）</li>
+      <li>選 <strong>使用範本（簡化）</strong>（Use a template），範本選 <strong>零支出預算</strong>（Zero spend budget）</li>
+      <li>預算名稱：<code>deploy-lab-zero-spend</code></li>
+      <li>Email 收件人：填你常看的信箱</li>
+      <li>按 <strong>建立預算</strong></li>
+    </ol>
+  </li>
+
+  <li>
+    <h3>建立「每月成本預算」</h3>
+    <p>作為第二道防線，設定一個你可以接受的月上限。</p>
+    <ol>
+      <li>再按一次 <strong>建立預算</strong> → 使用範本 → <strong>每月成本預算</strong>（Monthly cost budget）</li>
+      <li>預算名稱：<code>deploy-lab-monthly</code></li>
+      <li>預算金額：<code>5</code>（美元，可以自己調整）</li>
+      <li>Email 收件人：同上</li>
+      <li>建立後，實際花費達到 85%、100%，或預測會超過 100% 時都會通知你</li>
+    </ol>
+    <div class="callout warn">
+      <p><strong>預算只會通知，不會幫你關機器。</strong>收到信之後要自己去找出是什麼資源在花錢並刪除（E2 會教怎麼查）。</p>
+    </div>
+  </li>
+
+  <li>
+    <h3>記住標籤規則</h3>
+    <p>從 D1 開始，每建立一個 AWS 資源，都在「標籤」（Tags）欄位加上：</p>
+    <div class="table-wrap"><table>
+      <tr><th>索引鍵（Key）</th><td><code>project</code></td></tr>
+      <tr><th>值（Value）</th><td><code>deploy-lab</code></td></tr>
+    </table></div>
+    <p>課程最後（E2）會用 <strong>Tag Editor</strong> 搜尋「所有 Region」裡有這個標籤的資源，連開錯 Region 的都抓得出來。</p>
+  </li>
+
+  <li>
+    <h3>Firebase 的費用（先了解）</h3>
+    <p>Firebase 預設是 <strong>Spark 免費方案</strong>，沒有綁信用卡，不會收費；C1、C2 都在免費方案內完成。</p>
+    <p>只有 C3（Functions）需要升級成 <strong>Blaze 隨用隨付方案</strong>，到時候會帶你在 Google Cloud 設定預算警示。現在不用做任何事。</p>
+  </li>
+</ol>
+
+<h2>檢查點</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="a1-plan"> 我知道自己的 AWS 帳號是哪種方案、什麼時候到期</label></li>
+  <li><label><input type="checkbox" data-check="a1-mfa"> root 帳號的「安全憑證」頁面顯示已有 MFA 裝置</label></li>
+  <li><label><input type="checkbox" data-check="a1-region"> 控制台右上角預設顯示東京</label></li>
+  <li><label><input type="checkbox" data-check="a1-budget"> 預算頁面有 <code>deploy-lab-zero-spend</code> 和 <code>deploy-lab-monthly</code> 兩個預算</label></li>
+  <li><label><input type="checkbox" data-check="a1-email"> 信箱有收到 AWS 的通知訂閱確認信（如果有，請點確認）</label></li>
+</ul>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>預算頁面顯示沒有權限（Access denied）</summary>
+  <p>你用的不是 root 帳號，或是組織帳號限制了帳單存取。請用註冊時的 Email（root）登入再試。</p>
+</details>
+<details>
+  <summary>收到「零支出預算」的警示信，但我什麼都還沒做</summary>
+  <p>到 <a href="https://console.aws.amazon.com/costmanagement/home#/cost-explorer">Cost Explorer</a>，依「服務」分組看是哪個服務產生費用，再依「區域」分組看在哪個 Region。如果有不認識的資源，先停用或刪除，並立刻檢查 root 帳號的 MFA 和密碼。</p>
+</details>
+<details>
+  <summary>找不到 Default Region 設定</summary>
+  <p>AWS 控制台的介面偶爾會改版。可以在最上方的搜尋列輸入「Unified Settings」或「統一設定」直接打開。找不到的話，至少每次操作前確認右上角的 Region 是東京。</p>
+</details>
+<details>
+  <summary>手機換了，MFA 驗證不了，登不進 root 帳號</summary>
+  <p>登入畫面選「疑難排解 MFA」（Troubleshoot MFA），用註冊時的 Email 和電話驗證身分後就能重新設定。所以帳號的聯絡電話和 Email 一定要是你還在使用的。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>MFA 和預算都<strong>保留</strong>，直到你確定不再使用這個 AWS 帳號為止。預算本身免費。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="aws-budgets"> 我已建立：AWS 預算 2 個 <span class="risk free">🟢 免費</span></label></li>
+</ul>

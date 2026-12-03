@@ -8,12 +8,12 @@ window.COURSE = {
 
   units: [
     { group: "A. 準備", items: [
-      { id: "a0", title: "帳號與工具檢查" },
-      { id: "a1", title: "費用防護先設定" }
+      { id: "a0", title: "帳號與工具檢查", ready: true },
+      { id: "a1", title: "費用防護先設定", ready: true }
     ]},
     { group: "B. GitHub", items: [
-      { id: "b1", title: "建 repo、push" },
-      { id: "b2", title: "GitHub Actions 入門" },
+      { id: "b1", title: "建 repo、push", ready: true },
+      { id: "b2", title: "GitHub Actions 入門", ready: true },
       { id: "b3", title: "用 Actions 部署到 GitHub Pages", ready: true }
     ]},
     { group: "C. Firebase", items: [
@@ -37,6 +37,10 @@ window.COURSE = {
 
   // 會產生的資源：課程中勾選「已建立」，E1 依這份清單提醒要刪什麼
   resources: [
+    { id: "aws-budgets", unit: "a1", name: "AWS 預算 2 個", risk: "free",
+      cleanup: "免費，保留到不再使用這個 AWS 帳號為止。" },
+    { id: "github-repo", unit: "b1", name: "GitHub repo", risk: "free",
+      cleanup: "免費，保留。課程全部結束後若不需要，可到 repo 的 Settings 最下方刪除。" },
     { id: "gh-pages", unit: "b3", name: "GitHub Pages 網站", risk: "free",
       cleanup: "免費，可以保留。要下架：Settings → Pages，刪除 ENABLE_PAGES 變數後按 Unpublish site。" }
   ]

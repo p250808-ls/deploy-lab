@@ -1,0 +1,167 @@
+<h1>A0 帳號與工具檢查</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 40 分鐘（工具都裝好的話 5 分鐘）</span>
+  <span class="risk free">🟢 免費</span>
+  <span>前置：無</span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>準備好課程需要的三個帳號：GitHub、Google（Firebase）、AWS</li>
+  <li>在電腦上裝好 Git、Node.js、GitHub CLI、Firebase CLI、AWS CLI，並確認版本</li>
+  <li>設定好 Git 的身分，讓之後的 commit 記錄是你</li>
+  <li>知道換電腦（例如教室電腦每晚還原）時，最少要做哪些事</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub 帳號</td><td>{{githubUser}}</td><td>Git 身分設定</td></tr>
+  </tbody>
+</table></div>
+
+<h2>需要的帳號</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>帳號</th><th>用在</th><th>需要信用卡嗎</th><th>現在要做什麼</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub</td><td>B 單元，以及所有自動部署</td><td>不需要</td><td>確認可以登入 <a href="https://github.com/">github.com</a></td></tr>
+    <tr><td>Google 帳號</td><td>C 單元（Firebase）</td><td>C1、C2 不需要；C3 需要（Blaze 方案）</td><td>確認可以登入 <a href="https://console.firebase.google.com/">Firebase 控制台</a></td></tr>
+    <tr><td>AWS</td><td>D 單元</td><td>需要（註冊時驗證用）</td><td>還沒有的話，照下面的說明註冊</td></tr>
+  </tbody>
+</table></div>
+
+<h3>註冊 AWS 帳號</h3>
+<ol>
+  <li>到 <a href="https://aws.amazon.com/">aws.amazon.com</a> 按「建立帳戶」（Create an AWS Account）</li>
+  <li>依序填寫 Email、帳戶名稱（例如 <code>deploy-lab</code>）、驗證 Email、設定 root 使用者密碼</li>
+  <li>填寫聯絡資訊、信用卡，再用手機簡訊或語音電話驗證</li>
+  <li><strong>選擇方案時選「免費方案」（Free plan）</strong>，支援方案選 Basic（免費）</li>
+</ol>
+<div class="callout warn">
+  <p><strong>為什麼選免費方案？</strong>2025 年 7 月 15 日之後開的新帳號，可以選「免費方案」或「付費方案」。免費方案在你主動升級之前不會收費，就算忘了刪資源也不會被扣款，最適合練習。</p>
+  <p>代價是：免費方案最長 6 個月，或額度用完時結束（以先到者為準），結束時帳號會被關閉，有 90 天可以升級找回。這門課幾週內就能做完，影響不大。細節在 A1 說明。</p>
+  <p>2025 年 7 月 15 日以前開的帳號沿用舊的「12 個月免費方案」，<strong>超出免費額度就會直接收費</strong>，A1 的費用警示一定要設。</p>
+</div>
+
+<h2>需要的工具</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>工具</th><th>用途</th><th>版本要求</th></tr></thead>
+  <tbody>
+    <tr><td>Git</td><td>版本控制、push 到 GitHub</td><td>不限</td></tr>
+    <tr><td>Node.js</td><td>建置部署看板、在本機執行</td><td>22 或以上</td></tr>
+    <tr><td>GitHub CLI（<code>gh</code>）</td><td>登入 GitHub，讓 push 不用輸入密碼</td><td>不限</td></tr>
+    <tr><td>Firebase CLI</td><td>C 單元</td><td>不限</td></tr>
+    <tr><td>AWS CLI</td><td>D 單元</td><td>第 2 版（v2）</td></tr>
+    <tr><td>程式編輯器</td><td>修改程式碼</td><td>建議 <a href="https://code.visualstudio.com/">VS Code</a></td></tr>
+  </tbody>
+</table></div>
+
+<h2>步驟</h2>
+<ol class="steps">
+  <li>
+    <h3>先檢查已經裝了哪些</h3>
+    <p>打開終端機（Windows 用 PowerShell，Mac 用「終端機」App），一行一行貼上：</p>
+<pre><code>git --version
+node -v
+npm -v
+gh --version
+firebase --version
+aws --version</code></pre>
+    <p>有顯示版本號的就是已經裝好了；出現「無法辨識」「command not found」的，到下一步安裝。<code>node -v</code> 要是 <code>v22</code> 或更大的數字。</p>
+  </li>
+
+  <li>
+    <h3>安裝缺少的工具</h3>
+    <h4>Windows（PowerShell）</h4>
+    <p>Windows 11 內建 <code>winget</code>，只要貼上缺少的那幾行：</p>
+<pre><code>winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id GitHub.cli -e
+winget install --id Amazon.AWSCLI -e</code></pre>
+    <p><strong>裝完要把 PowerShell 視窗關掉重開</strong>，新安裝的指令才會生效。接著裝 Firebase CLI：</p>
+<pre><code>npm install -g firebase-tools</code></pre>
+
+    <h4>Mac（終端機）</h4>
+    <p>先確認有 <a href="https://brew.sh/">Homebrew</a>（<code>brew --version</code>），然後：</p>
+<pre><code>brew install git node gh awscli
+npm install -g firebase-tools</code></pre>
+    <p>重新執行步驟 1 的檢查，全部都有版本號才算完成。</p>
+  </li>
+
+  <li>
+    <h3>設定 Git 身分</h3>
+    <p>每個 commit 都會記錄作者。名稱用你的 GitHub 帳號，Email 建議用 GitHub 提供的不公開信箱，避免真實 Email 出現在公開 repo 裡：</p>
+    <ol>
+      <li>到 <a href="https://github.com/settings/emails">GitHub 的 Email 設定</a>，勾選 <strong>Keep my email addresses private</strong></li>
+      <li>勾選後下方會顯示一個 <code>數字+帳號@users.noreply.github.com</code> 的信箱，複製它</li>
+    </ol>
+<pre><code>git config --global user.name "{{githubUser}}"
+git config --global user.email "貼上剛才複製的 noreply 信箱"
+git config --global init.defaultBranch main</code></pre>
+    <p>確認設定：</p>
+<pre><code>git config --global --list</code></pre>
+  </li>
+
+  <li>
+    <h3>登入 GitHub</h3>
+<pre><code>gh auth login</code></pre>
+    <p>依序選擇：<strong>GitHub.com</strong> → <strong>HTTPS</strong> → 問「Authenticate Git with your GitHub credentials?」選 <strong>Yes</strong> → <strong>Login with a web browser</strong>。終端機會顯示一組 8 碼代碼，按 Enter 打開瀏覽器，貼上代碼並授權。</p>
+    <p>確認登入成功：</p>
+<pre><code>gh auth status</code></pre>
+    <p>出現 <code>Logged in to github.com account {{githubUser}}</code> 就完成了。之後 <code>git push</code> 都不需要再輸入密碼。</p>
+  </li>
+</ol>
+
+<h2>檢查點</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="a0-accounts"> GitHub、Google（Firebase 控制台）、AWS 三個帳號都能登入</label></li>
+  <li><label><input type="checkbox" data-check="a0-tools"> 步驟 1 的六個指令都顯示版本號，Node.js 是 v22 以上</label></li>
+  <li><label><input type="checkbox" data-check="a0-git"> <code>git config --global --list</code> 有 user.name 和 user.email</label></li>
+  <li><label><input type="checkbox" data-check="a0-gh"> <code>gh auth status</code> 顯示已登入</label></li>
+</ul>
+
+<h2>換電腦時怎麼辦</h2>
+<p>如果你會在教室、家裡等不同電腦練習，特別是<strong>每晚會還原的教室電腦</strong>，裝好的工具和登入狀態隔天就消失了。每次換電腦時：</p>
+<ol>
+  <li>執行步驟 1 檢查，缺什麼補什麼</li>
+  <li>重新設定 Git 身分（步驟 3 的指令）和 <code>gh auth login</code>（步驟 4）</li>
+  <li>取得最新程式碼：第一次用 <code>git clone</code>，已經有資料夾就用 <code>git pull</code>（B1 會教）</li>
+  <li><strong>離開前一定要 <code>git push</code></strong>，否則還原後你的修改就不見了</li>
+</ol>
+<div class="callout">
+  <p><strong>不能安裝軟體的電腦也能練習：</strong></p>
+  <p>Firebase CLI 不用安裝也能用，把 <code>firebase</code> 換成 <code>npx firebase-tools</code> 就行，例如 <code>npx firebase-tools --version</code>。</p>
+  <p>AWS CLI 可以改用 AWS 控制台內建的 <strong>CloudShell</strong>（控制台上方的 <code>&gt;_</code> 圖示）：瀏覽器裡的終端機，已經裝好 AWS CLI 也登入好了，免費。</p>
+  <p>這個教材網站放在網路上，填過的「我的參數」只存在當下那台電腦的瀏覽器，換電腦要重填。</p>
+</div>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>PowerShell 顯示「因為這個系統上已停用指令碼執行，所以無法載入 …npm.ps1」</summary>
+  <p>Windows 預設不允許執行 PowerShell 腳本，<code>npm</code>、<code>firebase</code> 都會被擋。執行下面這行（只影響你自己的帳號），問你是否要變更時輸入 <code>Y</code>：</p>
+<pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre>
+</details>
+<details>
+  <summary>剛裝完，卻顯示「無法辨識 'git' 詞彙」或 command not found</summary>
+  <p>終端機視窗在安裝之前就打開了，讀不到新的路徑設定。把所有終端機（包括 VS Code 裡的）關掉重開。還是不行就重新登入 Windows。</p>
+</details>
+<details>
+  <summary>winget 顯示「無法辨識 'winget'」</summary>
+  <p>到 Microsoft Store 搜尋並更新 <strong>應用程式安裝程式</strong>（App Installer）。如果是不能用 Store 的教室電腦，改到各工具官網下載安裝檔：<a href="https://git-scm.com/">Git</a>、<a href="https://nodejs.org/">Node.js</a>（選 LTS）、<a href="https://cli.github.com/">GitHub CLI</a>、<a href="https://aws.amazon.com/cli/">AWS CLI</a>。</p>
+</details>
+<details>
+  <summary>winget 或安裝檔要求系統管理員權限，但我沒有</summary>
+  <p>教室電腦常見。Git、Node.js 請老師確認是否已預先安裝；Firebase 改用 <code>npx firebase-tools</code>；AWS 改用 CloudShell（見上方「換電腦時怎麼辦」）。</p>
+</details>
+<details>
+  <summary><code>node -v</code> 顯示 v18 或 v20</summary>
+  <p>版本太舊，重新安裝 Node.js LTS（Windows 用上面的 winget 指令，Mac 用 <code>brew upgrade node</code>），裝完重開終端機。</p>
+</details>
+<details>
+  <summary><code>npm install -g firebase-tools</code> 出現 EACCES 權限錯誤（Mac）</summary>
+  <p>Node.js 是用官網安裝檔裝的，全域安裝需要管理員權限。建議改用 Homebrew 的 Node.js：先移除官網版，再 <code>brew install node</code>。或者直接用 <code>npx firebase-tools</code> 不安裝。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>本課沒有建立任何雲端資源，不需要清理。</p>

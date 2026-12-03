@@ -1,0 +1,171 @@
+<h1>B1 建 repo、push</h1>
+<div class="lesson-meta">
+  <span>⏱ 約 30 分鐘</span>
+  <span class="risk free">🟢 免費</span>
+  <span>前置：A0 工具已裝好、已 <code>gh auth login</code></span>
+</div>
+
+<h2>本課目標</h2>
+<ul>
+  <li>讓 GitHub 上有一個屬於你的 <code>{{repoName}}</code> repo，裡面是部署看板的程式碼</li>
+  <li>把 repo 下載到電腦，在本機跑起部署看板</li>
+  <li>熟悉「修改 → add → commit → push」的循環</li>
+  <li>學會在不同電腦之間接續練習：開始時 pull，離開前 push</li>
+</ul>
+
+<h2>本課參數</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>參數</th><th>目前的值</th><th>用在哪裡</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub 帳號</td><td>{{githubUser}}</td><td>repo 網址</td></tr>
+    <tr><td>Repo 名稱</td><td>{{repoName}}</td><td>repo 網址、本機資料夾名稱</td></tr>
+    <tr><td>Repo 網址（自動算出）</td><td>https://github.com/{{githubUser}}/{{repoName}}</td><td>clone、檢查</td></tr>
+  </tbody>
+</table></div>
+
+<h2>先選路線</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>你的情況</th><th>走哪條</th></tr></thead>
+  <tbody>
+    <tr><td>GitHub 上<strong>已經有</strong> <code>{{repoName}}</code>，裡面有部署看板的程式碼</td><td>路線 A：直接下載到電腦</td></tr>
+    <tr><td>GitHub 上<strong>還沒有</strong>，要從範例程式開始</td><td>路線 B：建立新 repo 並第一次 push</td></tr>
+  </tbody>
+</table></div>
+<p>確認方式：打開 <a href="https://github.com/{{githubUser}}/{{repoName}}">你的 repo 網址</a>，看得到 <code>frontend</code>、<code>scripts</code> 等資料夾就是路線 A。</p>
+
+<h2>路線 A：把已有的 repo 下載到電腦</h2>
+<p>先移到你想放專案的資料夾（例如文件），再 clone：</p>
+<pre><code>cd ~/Documents
+git clone https://github.com/{{githubUser}}/{{repoName}}.git
+cd {{repoName}}</code></pre>
+<p>完成後跳到下面的「在本機執行」。</p>
+
+<h2>路線 B：建立新 repo 並第一次 push</h2>
+<ol class="steps">
+  <li>
+    <h3>下載範例程式</h3>
+    <p>到 <a href="https://github.com/p250808-ls/deploy-lab">範例程式 repo</a>，按綠色的 <strong>Code</strong> → <strong>Download ZIP</strong>，解壓縮後把資料夾改名成 <code>{{repoName}}</code>，放到例如「文件」裡。</p>
+  </li>
+  <li>
+    <h3>在 GitHub 建立空的 repo</h3>
+    <p>到 <a href="https://github.com/new">github.com/new</a>：</p>
+    <div class="table-wrap"><table>
+      <tr><th>Repository name</th><td><code>{{repoName}}</code></td></tr>
+      <tr><th>Visibility</th><td><strong>Public</strong>（B3 的 GitHub Pages 需要公開）</td></tr>
+      <tr><th>Add README / .gitignore / license</th><td><strong>全部不要加</strong></td></tr>
+    </table></div>
+    <div class="callout warn"><p>GitHub 先建了任何檔案的話，跟你電腦上的紀錄會衝突，第一次 push 會被拒絕。所以一定要建「空的」repo。</p></div>
+  </li>
+  <li>
+    <h3>在本機建立 Git 紀錄並 push</h3>
+<pre><code>cd ~/Documents/{{repoName}}
+git init
+git add .
+git commit -m "第一次提交：部署看板範例程式"
+git branch -M main
+git remote add origin https://github.com/{{githubUser}}/{{repoName}}.git
+git push -u origin main</code></pre>
+    <p>每行的意思：建立 Git 紀錄 → 把所有檔案加入 → 存成一個 commit → 分支命名為 main → 記住 GitHub 的位置（叫 origin）→ 推上去，並記住之後預設推到這裡。</p>
+    <p>重新整理 GitHub 的 repo 頁面，應該看得到所有檔案。</p>
+  </li>
+</ol>
+
+<h2>在本機執行</h2>
+<p>在 <code>{{repoName}}</code> 資料夾裡執行（不需要 <code>npm install</code>，這個專案沒有任何套件）：</p>
+<pre><code>npm run dev</code></pre>
+<p>看到「部署看板伺服器已啟動」後，用瀏覽器打開 <a href="http://localhost:3000">http://localhost:3000</a>。要停止伺服器，在終端機按 <code>Ctrl</code> + <code>C</code>。</p>
+
+<h2>檢查點 1：本機跑起來了</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="b1-github"> GitHub 的 repo 頁面看得到 <code>frontend</code>、<code>scripts</code>、<code>server-ec2</code> 等資料夾</label></li>
+  <li><label><input type="checkbox" data-check="b1-local-platform"> 本機的部署看板顯示部署平台「本機」、Commit「local」</label></li>
+  <li><label><input type="checkbox" data-check="b1-local-api"> 後端 API 顯示「⚪ 未設定（本課不需要）」</label></li>
+</ul>
+
+<h2>練習：修改 → commit → push</h2>
+<ol class="steps">
+  <li>
+    <h3>修改檔案</h3>
+    <p>用編輯器打開 <code>README.md</code>，在最後加一行，例如：</p>
+<pre><code>- 我的練習紀錄：B1 完成</code></pre>
+  </li>
+  <li>
+    <h3>看 Git 發現了什麼變化</h3>
+<pre><code>git status
+git diff</code></pre>
+    <p><code>git status</code> 會列出 <code>README.md</code> 已修改（modified）；<code>git diff</code> 會顯示加了哪一行（綠色的 + 號）。按 <code>q</code> 離開 diff 畫面。</p>
+  </li>
+  <li>
+    <h3>存成 commit 並推上去</h3>
+<pre><code>git add README.md
+git commit -m "練習：B1 修改 README"
+git push</code></pre>
+  </li>
+  <li>
+    <h3>在 GitHub 上確認</h3>
+    <p>打開 <a href="https://github.com/{{githubUser}}/{{repoName}}/commits/main">repo 的 commit 紀錄</a>，最上面應該是剛才的「練習：B1 修改 README」。</p>
+  </li>
+</ol>
+
+<h2>檢查點 2：push 成功</h2>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-check="b1-push"> GitHub 的 commit 紀錄出現剛才的 commit</label></li>
+  <li><label><input type="checkbox" data-check="b1-clean"> 本機執行 <code>git status</code> 顯示 <code>nothing to commit, working tree clean</code></label></li>
+</ul>
+
+<h2>在不同電腦之間接續練習</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>時機</th><th>指令</th></tr></thead>
+  <tbody>
+    <tr><td>這台電腦第一次用</td><td><code>git clone https://github.com/{{githubUser}}/{{repoName}}.git</code></td></tr>
+    <tr><td>這台電腦已經有資料夾，開始練習前</td><td><code>git pull</code></td></tr>
+    <tr><td>離開前（教室電腦一定要）</td><td><code>git add .</code> → <code>git commit -m "說明"</code> → <code>git push</code></td></tr>
+  </tbody>
+</table></div>
+<div class="callout"><p>養成習慣：<strong>開始先 pull，結束必 push</strong>。忘了 pull 就直接改，push 時會被拒絕（見下方常見錯誤）；忘了 push 就離開，下一台電腦就拿不到你的修改。</p></div>
+
+<h2>常見錯誤</h2>
+<details>
+  <summary>push 時要求輸入帳號密碼，或顯示 Support for password authentication was removed</summary>
+  <p>GitHub 不接受用密碼 push。執行 <code>gh auth login</code>（A0 步驟 4），問「Authenticate Git with your GitHub credentials?」時選 Yes，再 push 一次。</p>
+</details>
+<details>
+  <summary>push 被拒絕：rejected … (fetch first) 或 Updates were rejected because the remote contains work</summary>
+  <p>GitHub 上有你電腦沒有的 commit（例如你在別台電腦 push 過，或在網頁上改過檔案）。先拿下來再推：</p>
+<pre><code>git pull
+git push</code></pre>
+  <p>如果 <code>git pull</code> 開了一個編輯器要你寫合併訊息，直接存檔關閉即可（VS Code 關閉分頁；vim 輸入 <code>:wq</code> 按 Enter）。</p>
+</details>
+<details>
+  <summary>路線 B 第一次 push 被拒絕</summary>
+  <p>建立 repo 時勾了 README 或其他檔案。最簡單的做法：到 repo 的 Settings 最下方刪除這個 repo，重新建立一個「空的」，再執行一次 <code>git push -u origin main</code>。</p>
+</details>
+<details>
+  <summary><code>git remote add</code> 顯示 remote origin already exists</summary>
+  <p>已經設定過了。用 <code>git remote -v</code> 確認網址正確；網址打錯的話用：</p>
+<pre><code>git remote set-url origin https://github.com/{{githubUser}}/{{repoName}}.git</code></pre>
+</details>
+<details>
+  <summary><code>git clone</code> 顯示 destination path already exists</summary>
+  <p>這個資料夾已經有同名的專案了，不用再 clone，直接 <code>cd {{repoName}}</code> 再 <code>git pull</code>。</p>
+</details>
+<details>
+  <summary><code>npm run dev</code> 顯示 EADDRINUSE: address already in use :::3000</summary>
+  <p>port 3000 已經被占用，通常是之前開的伺服器沒關。找到那個終端機按 <code>Ctrl</code> + <code>C</code>；找不到的話，改用別的 port：</p>
+<pre><code># Windows PowerShell
+$env:PORT=3001; npm run dev
+
+# Mac
+PORT=3001 npm run dev</code></pre>
+  <p>然後打開 http://localhost:3001 。</p>
+</details>
+<details>
+  <summary><code>npm run dev</code> 顯示 Missing script 或 Could not read package.json</summary>
+  <p>你不在專案資料夾裡。用 <code>cd</code> 移到 <code>{{repoName}}</code> 資料夾（裡面要有 <code>package.json</code>）再執行。</p>
+</details>
+
+<h2>本課清理</h2>
+<p>GitHub repo 是之後所有單元的基礎，<strong>保留</strong>。</p>
+<ul class="checklist">
+  <li><label><input type="checkbox" data-resource="github-repo"> 我已建立：GitHub repo <code>{{repoName}}</code> <span class="risk free">🟢 免費</span></label></li>
+</ul>
