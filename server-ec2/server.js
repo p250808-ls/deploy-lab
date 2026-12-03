@@ -52,7 +52,9 @@ function handleApi(req, res) {
 function handleStatic(req, res, pathname) {
   let filePath;
   try {
-    filePath = path.join(STATIC_DIR, decodeURIComponent(pathname));
+    const decoded = decodeURIComponent(pathname);
+    if (decoded.includes("\0")) return sendText(res, 400, "網址格式錯誤");
+    filePath = path.join(STATIC_DIR, decoded);
   } catch {
     return sendText(res, 400, "網址格式錯誤");
   }
@@ -81,7 +83,13 @@ const server = http.createServer((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return sendText(res, 405, "只支援 GET");
   }
-  const { pathname } = new URL(req.url, "http://localhost");
+  let pathname;
+  try {
+    pathname = new URL(req.url, "http://localhost").pathname;
+  } catch {
+    // 網址格式錯誤（例如 "//"）不能讓整個伺服器當掉
+    return sendText(res, 400, "網址格式錯誤");
+  }
   console.log(new Date().toISOString(), req.method, pathname);
 
   if (pathname === "/api/info") return handleApi(req, res);

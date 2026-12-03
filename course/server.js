@@ -26,13 +26,15 @@ function send(res, status, text) {
 http.createServer((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method Not Allowed");
 
-  const { pathname } = new URL(req.url, "http://localhost");
-  if (pathname === "/healthz") return send(res, 200, "ok");
-
   let filePath;
   try {
-    filePath = path.join(PUBLIC_DIR, decodeURIComponent(pathname));
+    const { pathname } = new URL(req.url, "http://localhost");
+    if (pathname === "/healthz") return send(res, 200, "ok");
+    const decoded = decodeURIComponent(pathname);
+    if (decoded.includes("\0")) return send(res, 400, "Bad Request");
+    filePath = path.join(PUBLIC_DIR, decoded);
   } catch {
+    // 網址格式錯誤（例如 "//" 或無效的 % 編碼）不能讓整個伺服器當掉
     return send(res, 400, "Bad Request");
   }
   if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) return send(res, 403, "Forbidden");

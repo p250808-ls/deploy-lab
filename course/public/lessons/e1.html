@@ -141,6 +141,7 @@ aws iam list-roles --query "Roles[?starts_with(RoleName, 'deploy-lab-api-role')]
 <pre><code>firebase functions:delete api --region asia-east1 --project {{firebaseProjectId}} --force</code></pre>
     <ol>
       <li><a href="https://console.cloud.google.com/artifacts?project={{firebaseProjectId}}">Artifact Registry</a>：勾選 <code>asia-east1</code> 的 <code>gcf-artifacts</code> → 刪除</li>
+      <li><a href="https://console.cloud.google.com/storage/browser?project={{firebaseProjectId}}">Cloud Storage</a>：刪除 <code>gcf-v2-sources-</code>、<code>gcf-v2-uploads-</code> 開頭的 bucket（Firebase 預設的 <code>.appspot.com</code>、<code>.firebasestorage.app</code> 結尾的不要刪）</li>
       <li><a href="https://console.firebase.google.com/project/{{firebaseProjectId}}/usage/details">使用量與帳單</a> → <strong>詳細資料與設定</strong> → <strong>修改方案</strong> → 選 <strong>Spark</strong></li>
     </ol>
     <ul class="checklist" id="cleanup-firebase-functions">

@@ -24,7 +24,8 @@
     var stored = load(KEYS.params);
     var result = {};
     COURSE.params.forEach(function (p) {
-      var v = p.readonly ? p.default : (stored[p.key] || "").trim();
+      // 去掉大括號：值裡如果有 {{…}}，會被當成另一個參數再替換一次，弄壞頁面
+      var v = p.readonly ? p.default : (stored[p.key] || "").trim().replace(/[{}]/g, "");
       result[p.key] = v || p.default || "";
     });
     return result;
@@ -163,13 +164,20 @@
       return res.text();
     });
 
-    content.innerHTML = '<p class="muted">載入中…</p>';
+    // 重新繪製同一課時（例如改了參數），保留已展開的「常見錯誤」
+    var openDetails = currentUnitId() === unit.id && content.dataset.unit === unit.id
+      ? Array.prototype.map.call(content.querySelectorAll("details"), function (d) { return d.open; })
+      : [];
+    if (!raw) content.innerHTML = '<p class="muted">載入中…</p>';
     ready.then(function (html) {
       lessonCache[unit.id] = html;
-      if (location.hash !== "#/" + unit.id) return; // 已切到別頁
+      if (currentUnitId() !== unit.id) return; // 已切到別頁
       content.innerHTML = fillParams(html) + completeBlock(unit);
+      content.dataset.unit = unit.id;
+      content.querySelectorAll("details").forEach(function (d, i) { if (openDetails[i]) d.open = true; });
       enhanceLesson(unit);
     }).catch(function (err) {
+      if (currentUnitId() !== unit.id) return;
       content.innerHTML = '<div class="card"><p>單元內容載入失敗（' + escapeHtml(err.message) + "），請重新整理。</p></div>";
     });
   }
@@ -213,10 +221,15 @@
           setTimeout(function () { btn.textContent = "複製"; }, 1500);
           return;
         }
+        var fail = function () {
+          btn.textContent = "請手動選取複製";
+          setTimeout(function () { btn.textContent = "複製"; }, 2000);
+        };
+        if (!navigator.clipboard) return fail(); // 非 https 的網址不能用剪貼簿
         navigator.clipboard.writeText(text.replace(/\n$/, "")).then(function () {
           btn.textContent = "已複製 ✓";
           setTimeout(function () { btn.textContent = "複製"; }, 1500);
-        });
+        }, fail);
       });
       pre.appendChild(btn);
     });
@@ -343,13 +356,28 @@
 
   function toggleParams(show) {
     var panel = document.getElementById("params-panel");
+    var wasOpen = !panel.hidden;
     panel.hidden = show === undefined ? !panel.hidden : !show;
+    document.getElementById("params-toggle").setAttribute("aria-expanded", String(!panel.hidden));
     if (!panel.hidden) panel.querySelector("select, input:not([readonly])").focus();
+    else if (wasOpen) document.getElementById("params-toggle").focus(); // 關閉後焦點回到按鈕
+  }
+
+  function currentUnitId() {
+    return (location.hash.match(/^#\/(\w+)/) || [])[1];
+  }
+
+  // 手機版目錄：關閉時不能被 Tab 走到
+  function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    document.getElementById("menu-toggle").setAttribute("aria-expanded", String(open));
+    var narrow = window.matchMedia("(max-width: 800px)").matches;
+    document.getElementById("sidebar").inert = narrow && !open;
   }
 
   // ---------- 路由 ----------
   function route() {
-    var id = (location.hash.match(/^#\/(\w+)/) || [])[1];
+    var id = currentUnitId();
     var unit = id && allUnits().find(function (u) { return u.id === id; });
     renderSidebar(unit ? unit.id : null);
     var scroll = window.scrollY;
@@ -360,7 +388,7 @@
       document.title = "部署練習教材";
       renderHome();
     }
-    document.body.classList.remove("menu-open");
+    setMenu(false);
     return scroll;
   }
 
@@ -371,9 +399,22 @@
   document.getElementById("params-toggle").addEventListener("click", function () { toggleParams(); });
   document.getElementById("params-close").addEventListener("click", function () { toggleParams(false); });
   document.getElementById("menu-toggle").addEventListener("click", function () {
-    document.body.classList.toggle("menu-open");
+    setMenu(!document.body.classList.contains("menu-open"));
+  });
+  window.matchMedia("(max-width: 800px)").addEventListener("change", function () {
+    setMenu(document.body.classList.contains("menu-open"));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!document.getElementById("params-panel").hidden) toggleParams(false);
+    else if (document.body.classList.contains("menu-open")) {
+      setMenu(false);
+      document.getElementById("menu-toggle").focus();
+    }
   });
 
   renderParamsForm();
+  setMenu(false);
+  document.getElementById("params-toggle").setAttribute("aria-expanded", "false");
   route();
 })();

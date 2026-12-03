@@ -55,7 +55,7 @@ aws iam list-roles --query "Roles[?contains(RoleName, 'deploy-lab')].RoleName" -
 echo "== GitHub OIDC 身分提供者 =="
 aws iam list-open-id-connect-providers --query 'OpenIDConnectProviderList[].Arn' --output text
 echo "== 掃描完成 =="</code></pre>
-    <p><strong>理想結果</strong>：每個「==」標題下面都是空的，最後出現「掃描完成」。有東西的話，照下面判斷：</p>
+    <p><strong>理想結果</strong>：每個「==」標題下面都是空的（CloudFront 那一項顯示 <code>None</code> 也算），最後出現「掃描完成」。有東西的話，照下面判斷：</p>
     <div class="table-wrap"><table>
       <thead><tr><th>看到</th><th>是什麼</th><th>處理</th></tr></thead>
       <tbody>
@@ -63,7 +63,8 @@ echo "== 掃描完成 =="</code></pre>
         <tr><td>快照</td><td>磁碟的備份，按容量計費</td><td>EC2 → 快照，確認不需要後刪除</td></tr>
         <tr><td>S3 bucket</td><td>可能是 E1 漏刪的，也可能是別的用途</td><td>名稱是 <code>deploy-lab</code> 開頭的就刪除；不認得的不要亂刪，先查是誰建的</td></tr>
         <tr><td>CloudFront、IAM 角色、OIDC 提供者</td><td>E1 漏刪的</td><td>回到 E1 對應的步驟</td></tr>
-        <tr><td>某行出現空白而不是 0</td><td>那個 Region 查詢失敗（通常是沒開啟的 Region）</td><td>可以忽略</td></tr>
+        <tr><td>CloudFront 標題下出現 <code>None</code></td><td>沒有任何發布</td><td>這就是理想結果，不用處理</td></tr>
+        <tr><td>某行出現空白而不是 0</td><td>那一項查詢失敗（權限不足或暫時的錯誤）</td><td>過幾分鐘重跑一次；一直空白就到那個 Region 的主控台親自看</td></tr>
       </tbody>
     </table></div>
   </li>

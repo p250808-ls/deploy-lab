@@ -65,7 +65,7 @@ window.COURSE = {
     { id: "firebase-blaze", unit: "c3", name: "Firebase Blaze 方案（綁定帳單）", risk: "maybe",
       cleanup: "刪除 Functions 後，到 Firebase 控制台「使用量與帳單」改回 Spark 方案。預算警示可以保留。" },
     { id: "s3-bucket", unit: "d1", name: "S3 bucket（網站檔案）", risk: "maybe",
-      cleanup: "先清空再刪除：aws s3 rm s3://bucket名稱 --recursive，再到 S3 主控台刪除 bucket。" },
+      cleanup: "CloudFront 刪除後，在 CloudShell 執行 aws s3 rb s3://bucket名稱 --force（清空並刪除）。" },
     { id: "cloudfront-dist", unit: "d2", name: "CloudFront 發布（含 OAC）", risk: "maybe",
       cleanup: "先「停用」，等狀態變成已部署後再「刪除」；再刪除 OAC。" },
     { id: "lambda-fn", unit: "d3", name: "Lambda 函式、執行角色、CloudWatch 日誌", risk: "maybe",

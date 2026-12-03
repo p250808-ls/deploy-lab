@@ -159,14 +159,24 @@
 </details>
 
 <h2>本課清理：AWS 部分整個收尾</h2>
-<p>D 單元到這裡結束。<strong>EC2 是唯一一直在計費的資源</strong>，不打算再練就照下面終止它。S3、CloudFront、Lambda、OIDC 角色在 E1 會統一清理；想現在就清，可以看各單元最後的「不再需要時怎麼刪」。</p>
+<p>D 單元到這裡結束。<strong>EC2 是唯一一直在計費的資源</strong>，先決定要「暫停」還是「結束」。S3、CloudFront、Lambda、OIDC 角色在 E1 會統一清理；想現在就清，可以看各單元最後的「不再需要時怎麼刪」。</p>
 <ul class="checklist">
   <li><label><input type="checkbox" data-resource="ec2-ssh-secret"> 我已建立：GitHub Secret EC2_SSH_KEY、EC2 部署變數 <span class="risk free">🟢 免費</span></label></li>
 </ul>
+<details>
+  <summary>暫停：之後還要繼續練習</summary>
+  <ol>
+    <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數頁面</a>，把 <code>ENABLE_EC2</code> 改成 <code>false</code>（不然 EC2 停止期間每次 push 都會失敗）</li>
+    <li>照 <a href="#/d4">D4 本課清理</a>的「停止」步驟把 EC2 停止</li>
+    <li>下次啟動後 IP 會變：更新 ⚙ 我的參數和 <code>EC2_HOST</code> 變數，再把 <code>ENABLE_EC2</code> 改回 <code>true</code></li>
+  </ol>
+</details>
+<details open>
+  <summary>結束：不再練習 EC2</summary>
 <ol>
   <li><strong>先關 GitHub 的開關</strong>：到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/variables/actions">Actions 變數頁面</a>刪除 <code>ENABLE_EC2</code>（或改成 <code>false</code>），也刪除 <code>EC2_HOST</code>、<code>EC2_SECURITY_GROUP_ID</code></li>
   <li>到 <a href="https://github.com/{{githubUser}}/{{repoName}}/settings/secrets/actions">Secrets 頁面</a>刪除 <code>EC2_SSH_KEY</code></li>
   <li><strong>終止 EC2</strong>：照 <a href="#/d4">D4 本課清理</a>的「終止」步驟，刪除執行個體、安全群組、金鑰對</li>
   <li>到 <a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-deploy-lab?section=permissions">角色的許可分頁</a>，刪除內嵌政策 <code>deploy-lab-ec2-sg</code></li>
-  <li>暫時還要練習的話：至少把 EC2 <strong>停止</strong>，並把 <code>ENABLE_EC2</code> 改成 <code>false</code>。下次啟動後記得更新 IP</li>
 </ol>
+</details>

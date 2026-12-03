@@ -252,7 +252,7 @@ DEPLOY_PLATFORM=EC2 node scripts/build.mjs</code></pre>
   <summary>dnf 顯示找不到 nodejs22，或 node -v 顯示 command not found</summary>
   <p>先看有哪些 Node.js 版本可以裝：</p>
 <pre><code>dnf list available 'nodejs*'</code></pre>
-  <p>裝一個 <code>nodejs</code> 開頭、名稱後面是數字（例如 <code>nodejs24</code>）的版本。裝好之後如果 <code>node</code> 指令還是找不到，執行 <code>sudo alternatives --config node</code> 選擇剛裝的版本。這個網站只需要 Node.js 18 以上。</p>
+  <p>裝一個 <code>nodejs</code> 開頭、名稱後面是數字（例如 <code>nodejs24</code>）的版本。裝好之後如果 <code>node</code> 指令還是找不到，執行 <code>sudo alternatives --config node</code> 選擇剛裝的版本。這個專案需要 Node.js 22 以上（<code>package.json</code> 的 <code>engines</code> 也是這樣寫）。</p>
 </details>
 <details>
   <summary>systemctl status 顯示 failed，或網站打不開</summary>

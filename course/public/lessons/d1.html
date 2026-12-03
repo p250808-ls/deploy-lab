@@ -189,7 +189,6 @@ aws s3 sync dist s3://{{s3Bucket}} --delete</code></pre>
 </ul>
 <details>
   <summary>不做 D2、想直接刪除時</summary>
-<pre><code>aws s3 rm s3://{{s3Bucket}} --recursive
-aws s3 rb s3://{{s3Bucket}}</code></pre>
-  <p>第一行清空 bucket，第二行刪除 bucket。bucket 裡還有檔案時不能刪除。</p>
+<pre><code>aws s3 rb s3://{{s3Bucket}} --force</code></pre>
+  <p><code>--force</code> 會先刪除裡面所有檔案，再刪除 bucket，<strong>無法復原</strong>。不加的話，bucket 裡還有檔案時不能刪除。</p>
 </details>

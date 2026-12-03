@@ -7,7 +7,7 @@
 
 <h2>本課目標</h2>
 <ul>
-  <li>理解 OIDC：GitHub Actions <strong>不需要任何 AWS 金鑰</strong>，每次執行時換一組幾分鐘就過期的暫時權限</li>
+  <li>理解 OIDC：GitHub Actions <strong>不需要任何 AWS 金鑰</strong>，每次執行時換一組 1 小時內就過期的暫時權限</li>
   <li>在 IAM 建立「信任 GitHub」的身分提供者，以及只能部署這個 repo 的角色</li>
   <li>打開 <code>aws-s3.yml</code>、<code>aws-lambda.yml</code> 的開關，push 後自動部署 S3 + CloudFront 和 Lambda</li>
   <li>觀察路徑過濾：改前端只部署前端，改後端只部署後端</li>
@@ -111,7 +111,7 @@
     {
       "Sid": "S3Objects",
       "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
       "Resource": "arn:aws:s3:::{{s3Bucket}}/*"
     },
     {
@@ -123,7 +123,7 @@
     {
       "Sid": "LambdaUpdate",
       "Effect": "Allow",
-      "Action": ["lambda:UpdateFunctionCode", "lambda:GetFunction", "lambda:GetFunctionConfiguration"],
+      "Action": ["lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration"],
       "Resource": "arn:aws:lambda:{{awsRegion}}:{{awsAccountId}}:function:deploy-lab-api"
     }
   ]
